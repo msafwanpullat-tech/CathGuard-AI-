@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CathGuard AI+ - Enterprise Medical IoT Platform</title>
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- CDNs for React, ReactDOM, Babel, and Lucide Icons -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="devices.js" type="text/babel"></script>
+  <script src="analytics.js" type="text/babel"></script>
+  <script src="reports.js" type="text/babel"></script>
+  <script src="files.js" type="text/babel"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React Application using Babel -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Define initial mock data
+    const INITIAL_ALERTS = [
+      { id: "A1", patient: "James Miller", idNum: "P-8092", bed: "ICU-04", device: "CG-9021", type: "High Pressure (Blockage Risk)", priority: "high", time: "10:42 AM", status: "Active" },
+      { id: "A2", patient: "Sarah Connor", idNum: "P-1102", bed: "Ward B-12", device: "CG-1120", type: "Low Flow Rate (Disconnection Risk)", priority: "medium", time: "10:38 AM", status: "Active" },
+      { id: "A3", patient: "Robert Chen", idNum: "P-4509", bed: "ICU-02", device: "CG-8812", type: "Turbidity Alert (Cloudiness Spike)", priority: "high", time: "10:15 AM", status: "Active" },
+      { id: "A4", patient: "Emily Watson", idNum: "P-3211", bed: "Ward A-08", device: "CG-3210", type: "Critical Temperature (>38.5°C)", priority: "high", time: "09:55 AM", status: "Resolved" },
+      { id: "A5", patient: "Michael Brown", idNum: "P-7622", bed: "Ward B-04", device: "CG-7411", type: "Capacitive Balloon Level Drop", priority: "medium", time: "09:12 AM", status: "Resolved" }
+    ];
+
+    const INITIAL_PATIENTS = [
+      { 
+        name: "James Miller", id: "P-8092", age: 64, gender: "Male", bloodGroup: "A+", weight: "78 kg", height: "176 cm",
+        bed: "ICU-04", doctor: "Dr. A. Vance", nurse: "Nurse J. Davis", device: "CG-9021", 
+        deviceStatus: "Online", monitoringStatus: "Critical", status: "Critical",
+        admissionDate: "2026-07-10", lastUpdate: "2 min ago",
+        diagnosis: "Post-op Urinary Retention", allergies: "Penicillin", emergencyContact: "Sarah Miller (Wife) - 555-0192",
+        history: "History of benign prostatic hyperplasia (BPH) and type-2 diabetes.",
+        vitals: { flow: 12.5, pressure: 24, temp: 37.8, turbidity: 28, bag: 450, battery: 84, wifi: 92, mqtt: "Connected", health: 95 }
+      },
+      { 
+        name: "Sarah Connor", id: "P-1102", age: 48, gender: "Female", bloodGroup: "O-", weight: "62 kg", height: "165 cm",
+        bed: "Ward B-12", doctor: "Dr. L. Croft", nurse: "Nurse S. Connor", device: "CG-1120", 
+        deviceStatus: "Online", monitoringStatus: "Warning", status: "Warning",
+        admissionDate: "2026-07-12", lastUpdate: "15 min ago",
+        diagnosis: "Acute Kidney Injury", allergies: "Sulfa Drugs", emergencyContact: "John Connor (Son) - 555-0321",
+        history: "Admitted following trauma. Chronic lower back pain history.",
+        vitals: { flow: 34.2, pressure: 15, temp: 36.9, turbidity: 12, bag: 720, battery: 42, wifi: 74, mqtt: "Connected", health: 98 }
+      },
+      { 
+        name: "Robert Chen", id: "P-4509", age: 72, gender: "Male", bloodGroup: "B+", weight: "81 kg", height: "172 cm",
+        bed: "ICU-02", doctor: "Dr. H. Strange", nurse: "Nurse T. Miller", device: "CG-8812", 
+        deviceStatus: "Online", monitoringStatus: "Stable", status: "Stable",
+        admissionDate: "2026-07-11", lastUpdate: "1 min ago",
+        diagnosis: "Benign Prostatic Hyperplasia", allergies: "None", emergencyContact: "Lisa Chen (Daughter) - 555-0789",
+        history: "Hypertensive heart disease. Double bypass surgery in 2021.",
+        vitals: { flow: 28.5, pressure: 12, temp: 36.5, turbidity: 10, bag: 150, battery: 98, wifi: 96, mqtt: "Connected", health: 99 }
+      },
+      { 
+        name: "Alice Green", id: "P-0988", age: 35, gender: "Female", bloodGroup: "AB+", weight: "55 kg", height: "160 cm",
+        bed: "Ward A-02", doctor: "Dr. A. Vance", nurse: "Nurse J. Davis", device: "None", 
+        deviceStatus: "Offline", monitoringStatus: "Stable", status: "Stable",
+        admissionDate: "2026-07-13", lastUpdate: "3 hours ago",
+        diagnosis: "Neurogenic Bladder Dysfunction", allergies: "Aspirin", emergencyContact: "Peter Green (Husband) - 555-0456",
+        history: "Diagnosed with multiple sclerosis in 2023. Chronic retention issues.",
+        vitals: { flow: 0, pressure: 0, temp: 0, turbidity: 0, bag: 0, battery: 0, wifi: 0, mqtt: "Disconnected", health: 0 }
+      },
+      { 
+        name: "Emily Watson", id: "P-3211", age: 59, gender: "Female", bloodGroup: "A-", weight: "67 kg", height: "168 cm",
+        bed: "Ward A-08", doctor: "Dr. M. House", nurse: "Nurse S. Connor", device: "CG-3210", 
+        deviceStatus: "Online", monitoringStatus: "Stable", status: "Stable",
+        admissionDate: "2026-07-09", lastUpdate: "1 hour ago",
+        diagnosis: "Chronic Urinary Retention", allergies: "Codeine", emergencyContact: "David Watson (Husband) - 555-0812",
+        history: "Recurring cystitis and pelvic floor muscle dysfunction.",
+        vitals: { flow: 45.1, pressure: 14, temp: 36.8, turbidity: 8, bag: 310, battery: 15, wifi: 32, mqtt: "Connecting", health: 92 }
+      },
+      { 
+        name: "Michael Brown", id: "P-7622", age: 67, gender: "Male", bloodGroup: "O+", weight: "85 kg", height: "180 cm",
+        bed: "Ward B-04", doctor: "Dr. L. Croft", nurse: "Nurse T. Miller", device: "CG-7411", 
+        deviceStatus: "Online", monitoringStatus: "Stable", status: "Stable",
+        admissionDate: "2026-07-14", lastUpdate: "5 min ago",
+        diagnosis: "Post-op Prostatectomy Care", allergies: "None", emergencyContact: "Karen Brown (Wife) - 555-0990",
+        history: "No significant clinical history. High physical fitness index.",
+        vitals: { flow: 32.0, pressure: 11, temp: 36.7, turbidity: 9, bag: 80, battery: 100, wifi: 80, mqtt: "Connected", health: 99 }
+      }
+    ];
+
+    const INITIAL_DEVICES = [
+      { id: "CG-9021", patient: "James Miller", battery: 84, wifi: "Excellent", mqtt: "Connected", firmware: "v1.4.2", bioflow: "Nominal", online: true, lastSync: "2s ago", maintenance: "2026-05-12" },
+      { id: "CG-1120", patient: "Sarah Connor", battery: 42, wifi: "Good", mqtt: "Connected", firmware: "v1.4.2", bioflow: "Nominal", online: true, lastSync: "15s ago", maintenance: "2026-06-08" },
+      { id: "CG-8812", patient: "Robert Chen", battery: 98, wifi: "Excellent", mqtt: "Connected", firmware: "v1.4.0", bioflow: "Infection Risk", online: true, lastSync: "1s ago", maintenance: "2026-05-20" },
+      { id: "CG-3210", patient: "Emily Watson", battery: 15, wifi: "Weak", mqtt: "Connecting", firmware: "v1.4.2", bioflow: "Nominal", online: true, lastSync: "1m ago", maintenance: "2026-07-02" },
+      { id: "CG-7411", patient: "Michael Brown", battery: 100, wifi: "Good", mqtt: "Connected", firmware: "v1.4.1", bioflow: "Nominal", online: true, lastSync: "5s ago", maintenance: "2026-07-11" },
+      { id: "CG-9099", patient: "None (Unassigned)", battery: 92, wifi: "None", mqtt: "Disconnected", firmware: "v1.4.2", bioflow: "Standby", online: false, lastSync: "3h ago", maintenance: "2026-04-18" }
+    ];
+
+    // Helper component for Lucide Icons in Babel
+    const Icon = ({ name, className = "", size = 20 }) => {
+      const elRef = useRef(null);
+      useEffect(() => {
+        if (elRef.current && window.lucide) {
+          elRef.current.innerHTML = "";
+          const iconEl = document.createElement("i");
+          iconEl.setAttribute("data-lucide", name);
+          iconEl.style.width = `${size}px`;
+          iconEl.style.height = `${size}px`;
+          iconEl.style.display = "inline-block";
+          if (className) {
+            className.split(" ").forEach(c => iconEl.classList.add(c));
+          }
+          elRef.current.appendChild(iconEl);
+          window.lucide.createIcons({
+            nodeList: [iconEl]
+          });
+        }
+      }, [name, className, size]);
+
+      return <span ref={elRef} className="flex items-center justify-center inline-flex" style={{ display: "inline-flex", verticalAlign: "middle" }} />;
+    };
+
+    function App() {
+      const [isLoggedIn, setIsLoggedIn] = useState(false);
+      const [currentTab, setCurrentTab] = useState("Dashboard");
+      const [hospital, setHospital] = useState("St. Mary's General Hospital");
+      const [clock, setClock] = useState(new Date());
+      const [alerts, setAlerts] = useState(INITIAL_ALERTS);
+      const [patients, setPatients] = useState(INITIAL_PATIENTS);
+      const [devices, setDevices] = useState(INITIAL_DEVICES);
+      const [searchQuery, setSearchQuery] = useState("");
+      
+      // Patient management state
+      const [selectedPatient, setSelectedPatient] = useState(null);
+      const [patientFilter, setPatientFilter] = useState("All");
+      const [activeChartType, setActiveChartType] = useState("Flow");
+      const [chartInterval, setChartInterval] = useState("Hour");
+
+      // Modals & Scanner Simulation
+      const [showAddPatientModal, setShowAddPatientModal] = useState(false);
+      const [showRegisterDeviceModal, setShowRegisterDeviceModal] = useState(false);
+      const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
+      const [scanningQR, setScanningQR] = useState(false);
+      
+      // Toast message state
+      const [toast, setToast] = useState(null);
+
+      // Notes States (Synchronized with selected patient)
+      const [clinicalNotes, setClinicalNotes] = useState({
+        diagnosis: "Post-operative urinary retention monitor. Catheterization required for bladder decompression.",
+        treatment: "Continuous drainage, bladder volume monitoring, fluid balance record every 4 hours.",
+        medication: "Tamsulosin 0.4mg daily, Ciprofloxacin 500mg BID (prophylaxis).",
+        observation: "Watch for sudden flow drops or pressure spikes indicating blockage. Monitor turbidity for infection.",
+        nextReview: "2026-07-16",
+        nurseBag: "Changed bag at 08:00 AM (400mL drained). Cleansed perineal area.",
+        nurseCath: "Check catheter insertion site. Minimal traction, no leakage.",
+        nurseClean: "Sanitized bioflow sensor module and bag valve.",
+        nurseCond: "Patient comfortable, no complains of bladder distention."
+      });
+
+      // Add Patient Form State
+      const [newPatient, setNewPatient] = useState({ name: "", age: "", gender: "Male", bed: "", doctor: "Dr. A. Vance", nurse: "Nurse J. Davis", diagnosis: "", allergies: "None", device: "None" });
+      // Register Device Form State
+      const [newDevice, setNewDevice] = useState({ id: "", firmware: "v1.4.2" });
+
+      // Digital Clock Update
+      useEffect(() => {
+        const timer = setInterval(() => setClock(new Date()), 1000);
+        return () => clearInterval(timer);
+      }, []);
+
+      // Trigger standard Lucide creation
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }, [isLoggedIn, currentTab, selectedPatient, activeChartType, chartInterval]);
+
+      // Vitals Telemetry Fluctuator (Only when viewing a patient profile)
+      useEffect(() => {
+        if (!isLoggedIn || !selectedPatient) return;
+
+        const interval = setInterval(() => {
+          setSelectedPatient(prev => {
+            if (!prev || prev.device === "None") return prev;
+            
+            // Fluctuate values slightly
+            const flowDelta = (Math.random() - 0.5) * 1.5;
+            const pressDelta = (Math.random() - 0.5) * 0.8;
+            const tempDelta = (Math.random() - 0.5) * 0.1;
+            const turbDelta = Math.random() < 0.1 ? (Math.random() - 0.3) * 3 : 0;
+            const bagFilling = Math.floor(Math.random() * 3);
+
+            const newFlow = Math.max(0, parseFloat((prev.vitals.flow + flowDelta).toFixed(1)));
+            const newPress = Math.max(0, parseFloat((prev.vitals.pressure + pressDelta).toFixed(1)));
+            const newTemp = parseFloat((prev.vitals.temp + tempDelta).toFixed(1));
+            const newTurb = Math.max(0, Math.floor(prev.vitals.turbidity + turbDelta));
+            const newBag = prev.vitals.bag + bagFilling;
+
+            return {
+              ...prev,
+              lastUpdate: "Just now",
+              vitals: {
+                ...prev.vitals,
+                flow: newFlow,
+                pressure: newPress,
+                temp: newTemp,
+                turbidity: newTurb,
+                bag: newBag
+              }
+            };
+          });
+        }, 3000);
+
+        return () => clearInterval(interval);
+      }, [isLoggedIn, selectedPatient]);
+
+      // Mock Real-time IoT events simulator
+      useEffect(() => {
+        if (!isLoggedIn) return;
+
+        const interval = setInterval(() => {
+          if (Math.random() < 0.2) {
+            const activeDevices = devices.filter(d => d.online && d.patient !== "None (Unassigned)");
+            if (activeDevices.length === 0) return;
+
+            const dev = activeDevices[Math.floor(Math.random() * activeDevices.length)];
+            
+            const triggers = [
+              { type: "High Pressure (Blockage Risk)", priority: "high" },
+              { type: "Turbidity Alert (Cloudiness Spike)", priority: "high" },
+              { type: "Low Flow Rate (Disconnection Risk)", priority: "medium" }
+            ];
+            
+            const chosen = triggers[Math.floor(Math.random() * triggers.length)];
+            
+            const newAlert = {
+              id: "A" + (alerts.length + 1),
+              patient: dev.patient,
+              idNum: "P-" + Math.floor(1000 + Math.random() * 9000),
+              bed: "Ward B-" + Math.ceil(Math.random() * 12),
+              device: dev.id,
+              type: chosen.type,
+              priority: chosen.priority,
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              status: "Active"
+            };
+
+            setAlerts(prev => [newAlert, ...prev.slice(0, 7)]);
+            showToast(`🚨 IoT ALERT: ${chosen.type} for patient ${dev.patient}!`);
+
+            // If the active patient matches the alert patient, update profile alerts dynamically
+            if (selectedPatient && selectedPatient.name === dev.patient) {
+              setSelectedPatient(prev => ({
+                ...prev,
+                status: "Critical",
+                monitoringStatus: "Critical"
+              }));
+            }
+          }
+        }, 15000);
+
+        return () => clearInterval(interval);
+      }, [isLoggedIn, devices, alerts, selectedPatient]);
+
+      const showToast = (message) => {
+        setToast(message);
+        setTimeout(() => setToast(null), 5000);
+      };
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        setIsLoggedIn(true);
+        showToast("Welcome to CathGuard AI+. Authenticated Secure SSL Session Established.");
+      };
+
+      const handleLogout = () => {
+        setIsLoggedIn(false);
+        setSelectedPatient(null);
+        setCurrentTab("Dashboard");
+      };
+
+      const handleAddPatient = (e) => {
+        e.preventDefault();
+        if (!newPatient.name || !newPatient.bed) {
+          alert("Please fill in patient name and bed.");
+          return;
+        }
+
+        const newId = "P-" + Math.floor(1000 + Math.random() * 9000);
+        const pObj = {
+          name: newPatient.name,
+          id: newId,
+          age: parseInt(newPatient.age) || 45,
+          gender: newPatient.gender,
+          bloodGroup: "O+",
+          weight: "70 kg",
+          height: "170 cm",
+          bed: newPatient.bed,
+          doctor: newPatient.doctor,
+          nurse: newPatient.nurse,
+          device: newPatient.device,
+          deviceStatus: newPatient.device !== "None" ? "Online" : "Offline",
+          monitoringStatus: "Stable",
+          status: "Stable",
+          admissionDate: new Date().toISOString().split('T')[0],
+          lastUpdate: "Just now",
+          diagnosis: newPatient.diagnosis || "Admitted for clinical assessment.",
+          allergies: newPatient.allergies,
+          emergencyContact: "Emergency Dept Office - 555-0100",
+          history: "No significant records entered.",
+          vitals: newPatient.device !== "None" 
+            ? { flow: 30.0, pressure: 12, temp: 36.8, turbidity: 8, bag: 100, battery: 95, wifi: 85, mqtt: "Connected", health: 99 }
+            : { flow: 0, pressure: 0, temp: 0, turbidity: 0, bag: 0, battery: 0, wifi: 0, mqtt: "Disconnected", health: 0 }
+        };
+
+        setPatients(prev => [pObj, ...prev]);
+        
+        if (newPatient.device !== "None") {
+          setDevices(prev => prev.map(d => {
+            if (d.id === newPatient.device) {
+              return { ...d, patient: newPatient.name, mqtt: "Connected", online: true };
+            }
+            return d;
+          }));
+        }
+
+        setShowAddPatientModal(false);
+        setNewPatient({ name: "", age: "", gender: "Male", bed: "", doctor: "Dr. A. Vance", nurse: "Nurse J. Davis", diagnosis: "", allergies: "None", device: "None" });
+        showToast(`Patient ${pObj.name} registered and assigned to bed ${pObj.bed}.`);
+      };
+
+      const handleRegisterDevice = (e) => {
+        e.preventDefault();
+        if (!newDevice.id) {
+          alert("Please enter Device ID.");
+          return;
+        }
+
+        const dObj = {
+          id: newDevice.id,
+          patient: "None (Unassigned)",
+          battery: 100,
+          wifi: "Excellent",
+          mqtt: "Connected",
+          firmware: newDevice.firmware,
+          bioflow: "Nominal",
+          online: true,
+          lastSync: "Just now",
+          maintenance: new Date().toISOString().split('T')[0]
+        };
+
+        setDevices(prev => [...prev, dObj]);
+        setShowRegisterDeviceModal(false);
+        setNewDevice({ id: "", firmware: "v1.4.2" });
+        showToast(`Device ${dObj.id} registered and connected to hospital MQTT broker.`);
+      };
+
+      const dismissAlert = (alertId) => {
+        setAlerts(prev => prev.map(a => a.id === alertId ? { ...a, status: "Resolved" } : a));
+        showToast(`Alert ${alertId} marked as resolved.`);
+      };
+
+      const handleDischarge = (patientId) => {
+        const p = patients.find(pat => pat.id === patientId);
+        if (confirm(`Are you sure you want to discharge patient ${p.name}? This will release device ${p.device}.`)) {
+          // Release device
+          if (p.device !== "None") {
+            setDevices(prev => prev.map(d => {
+              if (d.id === p.device) {
+                return { ...d, patient: "None (Unassigned)", mqtt: "Disconnected", online: false };
+              }
+              return d;
+            }));
+          }
+          // Remove or flag as discharged
+          setPatients(prev => prev.filter(pat => pat.id !== patientId));
+          if (selectedPatient && selectedPatient.id === patientId) {
+            setSelectedPatient(null);
+          }
+          showToast(`Patient ${p.name} has been successfully discharged and device released.`);
+        }
+      };
+
+      // Device Actions (Simulated)
+      const runSelfTest = (deviceId) => {
+        showToast(`Initiating BioFlow sensor self-test on device ${deviceId}...`);
+        setTimeout(() => {
+          showToast(`Self Test Success: Flow Sensor (Calibrated), Pressure Valve (Nominal), Temperature Sensor (Accurate ±0.1°C), Turbidity LED (Clean).`);
+        }, 2000);
+      };
+
+      const handleQRScanner = () => {
+        setScanningQR(true);
+        showToast("QR Camera Active. Align smart device badge with scanning window.");
+        setTimeout(() => {
+          setScanningQR(false);
+          // Look for unassigned device
+          const freeDevice = devices.find(d => d.patient === "None (Unassigned)");
+          if (freeDevice) {
+            // Assign to selected patient
+            setDevices(prev => prev.map(d => {
+              if (d.id === freeDevice.id) {
+                return { ...d, patient: selectedPatient.name, mqtt: "Connected", online: true };
+              }
+              return d;
+            }));
+            setSelectedPatient(prev => ({
+              ...prev,
+              device: freeDevice.id,
+              deviceStatus: "Online",
+              vitals: { flow: 30.0, pressure: 12, temp: 36.8, turbidity: 8, bag: 100, battery: 95, wifi: 85, mqtt: "Connected", health: 99 }
+            }));
+            // Update patient database list
+            setPatients(prev => prev.map(pat => {
+              if (pat.id === selectedPatient.id) {
+                return { ...pat, device: freeDevice.id, deviceStatus: "Online" };
+              }
+              return pat;
+            }));
+            showToast(`QR Code Scanned! Assigned device ${freeDevice.id} to ${selectedPatient.name}.`);
+          } else {
+            showToast("No unassigned devices available for auto-link. Please register a device first.");
+          }
+        }, 2500);
+      };
+
+      const removeDevice = () => {
+        const deviceId = selectedPatient.device;
+        if (deviceId === "None") return;
+        
+        setDevices(prev => prev.map(d => {
+          if (d.id === deviceId) {
+            return { ...d, patient: "None (Unassigned)", mqtt: "Disconnected", online: false };
+          }
+          return d;
+        }));
+        
+        setSelectedPatient(prev => ({
+          ...prev,
+          device: "None",
+          deviceStatus: "Offline",
+          vitals: { flow: 0, pressure: 0, temp: 0, turbidity: 0, bag: 0, battery: 0, wifi: 0, mqtt: "Disconnected", health: 0 }
+        }));
+
+        setPatients(prev => prev.map(pat => {
+          if (pat.id === selectedPatient.id) {
+            return { ...pat, device: "None", deviceStatus: "Offline" };
+          }
+          return pat;
+        }));
+
+        showToast(`Released device ${deviceId} from patient ${selectedPatient.name}.`);
+      };
+
+      // Filter logic
+      const filteredPatients = patients.filter(p => {
+        const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            p.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            p.bed.toLowerCase().includes(searchQuery.toLowerCase());
+        
+        if (patientFilter === "All") return matchesSearch;
+        return matchesSearch && p.monitoringStatus === patientFilter;
+      });
+
+      // SVG graph coordinates builder based on active chart tab & time interval
+      const buildSVGGraphPath = (chartType, interval) => {
+        let coords = [];
+        if (interval === "Hour") {
+          // Sharp variations for real-time look
+          if (chartType === "Flow") coords = [45, 42, 38, 45, 12, 18, 32, 28, 30, 24, 32, 10, 15, 34, 36, 32];
+          else if (chartType === "Pressure") coords = [15, 18, 14, 16, 22, 38, 42, 45, 30, 28, 25, 20, 18, 15, 12, 14];
+          else if (chartType === "Temp") coords = [28, 29, 28, 30, 31, 30, 29, 28, 29, 31, 32, 31, 30, 29, 28, 29];
+          else if (chartType === "Turbidity") coords = [8, 9, 8, 10, 12, 32, 48, 12, 10, 9, 8, 8, 9, 9, 10, 8];
+          else coords = [5, 8, 12, 15, 20, 24, 28, 32, 38, 40, 42, 44, 46, 48, 50, 52]; // Bag level filling up linear
+        } else if (interval === "24h") {
+          // Smooth day/night curves
+          if (chartType === "Flow") coords = [30, 35, 42, 38, 20, 15, 22, 34, 45, 40, 25, 22];
+          else if (chartType === "Pressure") coords = [12, 14, 15, 20, 25, 22, 16, 12, 15, 18, 22, 12];
+          else if (chartType === "Temp") coords = [36, 36.2, 36.5, 36.8, 37.0, 37.2, 37.1, 36.9, 36.6, 36.4, 36.2, 36.1];
+          else if (chartType === "Turbidity") coords = [10, 11, 12, 18, 35, 22, 14, 11, 10, 9, 9, 10];
+          else coords = [10, 25, 40, 55, 70, 85, 5, 20, 35, 50, 65, 80]; // Emptied twice during 24h
+        } else {
+          // Week trend (wider steps)
+          if (chartType === "Flow") coords = [32, 28, 35, 42, 15, 30, 34];
+          else if (chartType === "Pressure") coords = [14, 12, 16, 28, 32, 18, 14];
+          else if (chartType === "Temp") coords = [36.5, 36.7, 36.8, 37.4, 37.1, 36.8, 36.7];
+          else if (chartType === "Turbidity") coords = [8, 9, 12, 22, 15, 10, 9];
+          else coords = [20, 50, 80, 40, 70, 90, 30];
+        }
+
+        // Map coordinates to SVG dimensions (100px width, 50px height)
+        const step = 100 / (coords.length - 1);
+        const maxVal = Math.max(...coords) || 1;
+        const minVal = Math.min(...coords) || 0;
+        const range = maxVal - minVal || 1;
+        
+        return coords.map((val, idx) => {
+          const x = idx * step;
+          // Invert y because SVG y goes down
+          const y = 45 - ((val - minVal) / range) * 38;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" L ");
+      };
+
+      return (
+        <div style={{ minHeight: "100vh" }}>
+          
+          {/* Notification Toast */}
+          {toast && (
+            <div style={{
+              position: "fixed",
+              top: "20px",
+              right: "20px",
+              backgroundColor: "white",
+              borderLeft: "5px solid var(--accent)",
+              boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)",
+              borderRadius: "8px",
+              padding: "1rem 1.5rem",
+              zIndex: 9999,
+              display: "flex",
+              alignItems: "center",
+              gap: "0.75rem",
+              animation: "fadeIn 0.3s ease-out"
+            }}>
+              <Icon name="bell-ring" className="text-emerald-500" />
+              <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text-dark)" }}>{toast}</div>
+              <button onClick={() => setToast(null)} style={{ border: "none", background: "none", cursor: "pointer", color: "var(--text-muted)", marginLeft: "1rem" }}>
+                <Icon name="x" size={14} />
+              </button>
+            </div>
+          )}
+
+          {/* MOCK SCANNING OVERLAY */}
+          {scanningQR && (
+            <div style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: "rgba(15,23,42,0.85)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 999999,
+              color: "white"
+            }}>
+              <div style={{
+                position: "relative",
+                width: "280px",
+                height: "280px",
+                border: "4px solid var(--primary)",
+                borderRadius: "20px",
+                overflow: "hidden"
+              }}>
+                <div style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: "4px",
+                  backgroundColor: "var(--accent)",
+                  boxShadow: "0 0 10px var(--accent)",
+                  animation: "scanLine 2s infinite ease-in-out"
+                }}></div>
+                <style>{`
+                  @keyframes scanLine {
+                    0% { top: 0%; }
+                    50% { top: 100%; }
+                    100% { top: 0%; }
+                  }
+                `}</style>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", opacity: 0.15 }}>
+                  <Icon name="qr-code" size={180} />
+                </div>
+              </div>
+              <h3 style={{ fontFamily: "Outfit, sans-serif", marginTop: "2rem" }}>Initializing QR Scanner</h3>
+              <p style={{ color: "#94A3B8", fontSize: "0.9rem", marginTop: "0.5rem" }}>Linking Smart Catheter Module CG-9099 to {selectedPatient?.name}...</p>
+            </div>
+          )}
+
+          {!isLoggedIn ? (
+            /* ==========================================
+               LOGIN PAGE VIEW
+               ========================================== */
+            <div className="login-container fade-in">
+              <div className="login-form-side">
+                <div className="login-brand">
+                  <div className="brand-logo-container">
+                    <Icon name="shield-check" className="text-sky-700" size={24} />
+                  </div>
+                  <span className="brand-text">CathGuard <span className="brand-accent">AI+</span></span>
+                </div>
+
+                <div className="login-form-wrapper">
+                  <h2 className="login-title">Welcome Back</h2>
+                  <p className="login-subtitle">Hospital IoT Portal & ERP Administration System</p>
+
+                  <form onSubmit={handleLogin}>
+                    <div className="form-group">
+                      <label className="form-label">Hospital Name</label>
+                      <div className="input-wrapper">
+                        <Icon name="hospital" className="input-icon" size={18} />
+                        <select className="form-input" style={{ paddingLeft: "2.5rem" }} required>
+                          <option value="St. Mary's General Hospital">St. Mary's General Hospital</option>
+                          <option value="Metro Health Clinic">Metro Health Clinic</option>
+                          <option value="City Medical Center">City Medical Center</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">Email Address</label>
+                      <div className="input-wrapper">
+                        <Icon name="mail" className="input-icon" size={18} />
+                        <input type="email" placeholder="nurse.admin@stmarys.org" className="form-input" required defaultValue="nurse.admin@stmarys.org" />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">Password</label>
+                      <div className="input-wrapper">
+                        <Icon name="lock" className="input-icon" size={18} />
+                        <input type="password" placeholder="••••••••" className="form-input" required defaultValue="password123" />
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">Hospital Code (Facility Access ID)</label>
+                      <div className="input-wrapper">
+                        <Icon name="key" className="input-icon" size={18} />
+                        <input type="text" placeholder="SMGH-441-CG" className="form-input" required defaultValue="SMGH-441-CG" />
+                      </div>
+                    </div>
+
+                    <div className="form-options">
+                      <label className="checkbox-label">
+                        <input type="checkbox" className="checkbox-input" defaultChecked />
+                        <span>Remember Me</span>
+                      </label>
+                      <a href="#" className="forgot-password-link" onClick={() => alert("Contact IT Support to reset medical credentials.")}>Forgot Password?</a>
+                    </div>
+
+                    <button type="submit" className="btn-primary">
+                      Secure Portal Login
+                    </button>
+                  </form>
+
+                  <div className="login-security-badge">
+                    <Icon name="shield" size={16} />
+                    <span>SSL Secured Server (AES-256 Encryption Active)</span>
+                  </div>
+                </div>
+
+                <div className="login-footer">
+                  <span>Version v2.4.1 (Stable Build)</span>
+                  <a href="#" className="login-footer-link" onClick={() => alert("Support Hotline: +1 (800) 555-CATH")}>Contact Administrator</a>
+                </div>
+              </div>
+
+              <div className="login-art-side">
+                <div className="login-art-content">
+                  <div className="login-art-image">
+                    <svg width="240" height="240" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="20" y="20" width="160" height="160" rx="20" fill="white" stroke="#0C5A93" strokeWidth="4" />
+                      <circle cx="100" cy="100" r="50" fill="#EBF5FC" />
+                      <path d="M100 65 L100 135" stroke="#0C5A93" strokeWidth="6" strokeLinecap="round" />
+                      <path d="M75 100 L125 100" stroke="#10B981" strokeWidth="6" strokeLinecap="round" />
+                      <circle cx="100" cy="100" r="15" fill="white" stroke="#0C5A93" strokeWidth="4" />
+                      <path d="M140 140 C130 160 70 160 60 140" stroke="#10B981" strokeWidth="3" strokeDasharray="5 5" />
+                      <circle cx="60" cy="140" r="4" fill="#10B981" />
+                      <circle cx="140" cy="140" r="4" fill="#10B981" />
+                      <path d="M40 50 H70" stroke="#CBD5E1" strokeWidth="3" strokeLinecap="round" />
+                      <path d="M40 60 H60" stroke="#CBD5E1" strokeWidth="3" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <h3 style={{ fontFamily: "Outfit, sans-serif", fontSize: "1.5rem", color: "var(--text-dark)", marginBottom: "0.5rem" }}>IoT Smart Catheter Monitoring</h3>
+                  <p style={{ color: "var(--text-muted)", fontSize: "0.95rem" }}>
+                    Continuous flow, pressure, temperature, turbidity, and external capacitive level tracking directly in your clinical system dashboard.
+                  </p>
+                  
+                  <div style={{ display: "flex", gap: "1rem", justifyContent: "center", marginTop: "2rem" }}>
+                    <div style={{ backgroundColor: "white", padding: "0.5rem 1rem", borderRadius: "8px", border: "1px solid var(--border-color)", display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.75rem", fontWeight: "600" }}>
+                      <span className="pulse-dot"></span> Flow Rate: 34 mL/h
+                    </div>
+                    <div style={{ backgroundColor: "white", padding: "0.5rem 1rem", borderRadius: "8px", border: "1px solid var(--border-color)", display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.75rem", fontWeight: "600" }}>
+                      <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "var(--primary)" }}></span> Temp: 36.8°C
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* ==========================================
+               MAIN HOSPITAL ERP VIEW
+               ========================================== */
+            <div className="dashboard-layout fade-in">
+              
+              {/* SIDEBAR NAVIGATION */}
+              <aside className="sidebar">
+                <div className="sidebar-header">
+                  <div className="brand-logo-container" style={{ width: "32px", height: "32px" }}>
+                    <Icon name="shield-check" className="text-sky-700" size={18} />
+                  </div>
+                  <span className="brand-text" style={{ fontSize: "1.2rem" }}>CathGuard <span className="brand-accent">AI+</span></span>
+                </div>
+
+                <div className="sidebar-nav">
+                  <div className="nav-label">ERP Core Options</div>
+                  <a className={`nav-item ${currentTab === "Dashboard" ? "active" : ""}`} onClick={() => { setCurrentTab("Dashboard"); setSelectedPatient(null); }}>
+                    <Icon name="layout-dashboard" />
+                    <span>Dashboard</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Patients" ? "active" : ""}`} onClick={() => { setCurrentTab("Patients"); setSelectedPatient(null); }}>
+                    <Icon name="users" />
+                    <span>Patients</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Devices" ? "active" : ""}`} onClick={() => { setCurrentTab("Devices"); setSelectedPatient(null); }}>
+                    <Icon name="hard-drive" />
+                    <span>Devices</span>
+                  </a>
+
+                  <div className="nav-label">Monitoring & IoT</div>
+                  <a className={`nav-item ${currentTab === "Live Monitoring" ? "active" : ""}`} onClick={() => { setCurrentTab("Live Monitoring"); setSelectedPatient(null); }}>
+                    <Icon name="activity" />
+                    <span>Live Monitoring</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Alerts" ? "active" : ""}`} onClick={() => { setCurrentTab("Alerts"); setSelectedPatient(null); }}>
+                    <Icon name="alert-triangle" />
+                    <span>Alerts</span>
+                    <span style={{ marginLeft: "auto", fontSize: "0.7rem", backgroundColor: "var(--danger-light)", color: "var(--danger)", padding: "0.1rem 0.4rem", borderRadius: "10px", fontWeight: "700" }}>{alerts.filter(a => a.status === "Active").length}</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Maintenance" ? "active" : ""}`} onClick={() => { setCurrentTab("Maintenance"); setSelectedPatient(null); }}>
+                    <Icon name="wrench" />
+                    <span>Maintenance</span>
+                  </a>
+
+                  <div className="nav-label">Enterprise ERP</div>
+                  <a className={`nav-item ${currentTab === "Staff Management" ? "active" : ""}`} onClick={() => { setCurrentTab("Staff Management"); setSelectedPatient(null); }}>
+                    <Icon name="user-check" />
+                    <span>Staff Management</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Analytics" ? "active" : ""}`} onClick={() => { setCurrentTab("Analytics"); setSelectedPatient(null); }}>
+                    <Icon name="bar-chart-3" />
+                    <span>Analytics</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Reports" ? "active" : ""}`} onClick={() => { setCurrentTab("Reports"); setSelectedPatient(null); }}>
+                    <Icon name="file-text" />
+                    <span>Reports</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Files" ? "active" : ""}`} onClick={() => { setCurrentTab("Files"); setSelectedPatient(null); }}>
+                    <Icon name="folder-open" />
+                    <span>Files & Documents</span>
+                  </a>
+                  <a className={`nav-item ${currentTab === "Cloud Storage" ? "active" : ""}`} onClick={() => { setCurrentTab("Cloud Storage"); setSelectedPatient(null); }}>
+                    <Icon name="cloud" />
+                    <span>Cloud Storage</span>
+                  </a>
+                  <a className="nav-item" href="mobile.html" target="_blank" style={{ borderTop: "1px dashed var(--border-color)", marginTop: "0.25rem", paddingTop: "0.5rem" }}>
+                    <Icon name="smartphone" className="text-sky-700" />
+                    <strong style={{ color: "var(--primary)" }}>Mobile Apps Sim</strong>
+                  </a>
+
+                  <div className="nav-label">System</div>
+                  <a className={`nav-item ${currentTab === "Settings" ? "active" : ""}`} onClick={() => { setCurrentTab("Settings"); setSelectedPatient(null); }}>
+                    <Icon name="settings" />
+                    <span>Settings</span>
+                  </a>
+                </div>
+
+                <div className="sidebar-footer">
+                  <div className="sidebar-user-compact" style={{ marginBottom: "1rem" }}>
+                    <div className="sidebar-user-avatar">NA</div>
+                    <div className="sidebar-user-info">
+                      <div className="sidebar-user-name">Nurse Admin</div>
+                      <div className="sidebar-user-role">General Supervisor</div>
+                    </div>
+                  </div>
+                  <a className="nav-item logout" onClick={handleLogout} style={{ color: "var(--danger)", backgroundColor: "var(--danger-light)", marginBottom: 0 }}>
+                    <Icon name="log-out" />
+                    <span>Logout</span>
+                  </a>
+                </div>
+              </aside>
+
+              {/* MAIN CONTAINER */}
+              <div className="main-container">
+                
+                {/* TOP NAVIGATION */}
+                <header className="top-nav">
+                  <div className="top-nav-left">
+                    <div className="hospital-switch-container">
+                      <Icon name="hospital" className="text-sky-700" size={16} />
+                      <select className="hospital-switch" value={hospital} onChange={(e) => setHospital(e.target.value)}>
+                        <option value="St. Mary's General Hospital">St. Mary's General Hospital</option>
+                        <option value="Metro Health Clinic">Metro Health Clinic</option>
+                        <option value="City Medical Center">City Medical Center</option>
+                      </select>
+                    </div>
+
+                    <div className="search-bar-wrapper">
+                      <Icon name="search" className="search-bar-input-icon" style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", color: "var(--text-light)" }} size={16} />
+                      <input type="text" placeholder="Search patients, device IDs, doctor name..." className="search-bar-input" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                    </div>
+                  </div>
+
+                  <div className="top-nav-right">
+                    <div className="nav-metric-badge">
+                      <span className="pulse-dot"></span>
+                      <span>186 Smart Catheters Active</span>
+                    </div>
+
+                    <div className="nav-clock">
+                      <Icon name="clock" size={15} />
+                      <span>{clock.toLocaleDateString([], { month: "short", day: "numeric" })} - {clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                    </div>
+
+                    <div style={{ position: "relative" }}>
+                      <button className="icon-btn" onClick={() => setShowNotificationDropdown(!showNotificationDropdown)}>
+                        <Icon name="bell" />
+                        <span className="badge-counter">{alerts.filter(a => a.status === "Active").length}</span>
+                      </button>
+                      
+                      {showNotificationDropdown && (
+                        <div style={{
+                          position: "absolute",
+                          right: 0,
+                          top: "50px",
+                          width: "320px",
+                          backgroundColor: "white",
+                          boxShadow: "var(--shadow-lg)",
+                          borderRadius: "10px",
+                          border: "1px solid var(--border-color)",
+                          padding: "1rem",
+                          zIndex: 1000,
+                          animation: "fadeIn 0.2s ease-out"
+                        }}>
+                          <h4 style={{ fontSize: "0.85rem", fontWeight: 700, marginBottom: "0.75rem", borderBottom: "1px solid var(--border-color)", paddingBottom: "0.5rem", color: "var(--text-dark)" }}>Active Medical Notifications</h4>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                            {alerts.slice(0, 3).map((al) => (
+                              <div key={al.id} style={{ fontSize: "0.75rem", padding: "0.5rem", backgroundColor: al.priority === "high" ? "var(--danger-light)" : "var(--warning-light)", color: al.priority === "high" ? "var(--danger)" : "var(--warning)", borderRadius: "6px" }}>
+                                <strong>Bed {al.bed}:</strong> {al.type}
+                              </div>
+                            ))}
+                          </div>
+                          <button onClick={() => setShowNotificationDropdown(false)} style={{ width: "100%", border: "none", background: "none", fontSize: "0.75rem", color: "var(--primary)", fontWeight: "600", marginTop: "0.75rem", textAlign: "center", cursor: "pointer" }}>Dismiss Menu</button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button className="icon-btn" onClick={() => alert("Light Mode Active. Dark Mode disabled by policy guidelines for high-visibility clinical displays.")}>
+                      <Icon name="sun" className="text-amber-500" />
+                    </button>
+
+                    <div className="user-profile-btn" onClick={() => alert("User admin panel: Sister Nancy (Chief Nurse Super)")}>
+                      <div className="sidebar-user-avatar" style={{ margin: 0, width: "36px", height: "36px" }}>NA</div>
+                      <div className="sidebar-user-info" style={{ display: "block" }}>
+                        <div className="sidebar-user-name" style={{ fontSize: "0.8rem" }}>Sister Nancy</div>
+                        <div className="sidebar-user-role" style={{ fontSize: "0.7rem" }}>Nursing Admin</div>
+                      </div>
+                    </div>
+                  </div>
+                </header>
+
+                {/* SCROLLABLE ERP INTERFACE */}
+                <div className="dashboard-content-scroll">
+                  
+                  {/* TAB 1: MAIN DASHBOARD VIEW */}
+                  {currentTab === "Dashboard" && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+                      
+                      {/* Dashboard Header */}
+                      <div className="page-header">
+                        <div className="page-title-area">
+                          <h1>Hospital IoT Admin Dashboard</h1>
+                          <p>Active Facility: {hospital} — Continuous Catheter Telemetry System</p>
+                        </div>
+
+                        <div className="header-actions">
+                          <button className="btn-secondary" onClick={() => alert("Printing clinical summaries for all active beds...")}>
+                            <Icon name="printer" size={15} />
+                            <span>Print Board</span>
+                          </button>
+                          <button className="btn-primary" style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1rem", fontSize: "0.85rem" }} onClick={() => setShowAddPatientModal(true)}>
+                            <Icon name="user-plus" size={15} />
+                            <span>Add New Patient</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 12 SUMMARY CARDS GRID */}
+                      <section className="summary-cards-grid">
+                        <div className="summary-card clinical">
+                          <div className="card-info">
+                            <span className="card-label">Total Patients</span>
+                            <span className="card-value">248</span>
+                            <span className="card-change change-up"><Icon name="trending-up" size={12} /> +12% this month</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="users" /></div>
+                        </div>
+
+                        <div className="summary-card vital">
+                          <div className="card-info">
+                            <span className="card-label">Active Patients</span>
+                            <span className="card-value">186</span>
+                            <span className="card-change change-neutral">Continuous Monitoring</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="activity" /></div>
+                        </div>
+
+                        <div className="summary-card vital">
+                          <div className="card-info">
+                            <span className="card-label">Connected Devices</span>
+                            <span className="card-value">186</span>
+                            <span className="card-change change-up"><Icon name="wifi" size={12} /> MQTT Connection Normal</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="hard-drive" /></div>
+                        </div>
+
+                        <div className="summary-card neutral">
+                          <div className="card-info">
+                            <span className="card-label">Available Devices</span>
+                            <span className="card-value">42</span>
+                            <span className="card-change change-neutral">Ready in Standby</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="check-square" /></div>
+                        </div>
+
+                        <div className="summary-card warning">
+                          <div className="card-info">
+                            <span className="card-label">Under Maintenance</span>
+                            <span className="card-value">12</span>
+                            <span className="card-change change-down"><Icon name="alert-circle" size={12} /> Calibration Required</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="wrench" /></div>
+                        </div>
+
+                        <div className="summary-card alert">
+                          <div className="card-info">
+                            <span className="card-label">Critical Alerts</span>
+                            <span className="card-value" style={{ color: "var(--danger)" }}>{alerts.filter(a => a.status === "Active").length}</span>
+                            <span className="card-change change-down"><Icon name="alert-triangle" size={12} /> Attention Needed</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="bell-ring" /></div>
+                        </div>
+
+                        <div className="summary-card clinical">
+                          <div className="card-info">
+                            <span className="card-label">Today's Admissions</span>
+                            <span className="card-value">14</span>
+                            <span className="card-change change-up"><Icon name="plus" size={12} /> New cases</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="user-plus" /></div>
+                        </div>
+
+                        <div className="summary-card clinical">
+                          <div className="card-info">
+                            <span className="card-label">Today's Discharges</span>
+                            <span className="card-value">8</span>
+                            <span className="card-change change-neutral">Normal discharge rate</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="user-minus" /></div>
+                        </div>
+
+                        <div className="summary-card neutral">
+                          <div className="card-info">
+                            <span className="card-label">Total Hospital Beds</span>
+                            <span className="card-value">350</span>
+                            <span className="card-change change-neutral">Cap Limit</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="bed" /></div>
+                        </div>
+
+                        <div className="summary-card neutral">
+                          <div className="card-info">
+                            <span className="card-label">Occupied Beds</span>
+                            <span className="card-value">298</span>
+                            <span className="card-change change-up">85% Occupancy Rate</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="user-check" /></div>
+                        </div>
+
+                        <div className="summary-card vital">
+                          <div className="card-info">
+                            <span className="card-label">Battery Health</span>
+                            <span className="card-value">96.4%</span>
+                            <span className="card-change change-neutral">System-wide Average</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="battery-charging" /></div>
+                        </div>
+
+                        <div className="summary-card vital">
+                          <div className="card-info">
+                            <span className="card-label">System Health</span>
+                            <span className="card-value">99.8%</span>
+                            <span className="card-change change-up"><Icon name="check" size={12} /> Cloud Connected</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="server" /></div>
+                        </div>
+                      </section>
+
+                      {/* QUICK ACTIONS BAR */}
+                      <div className="quick-actions-bar">
+                        <button className="quick-action-btn" onClick={() => setShowAddPatientModal(true)}>
+                          <Icon name="user-plus" size={16} /> Add Patient
+                        </button>
+                        <button className="quick-action-btn" onClick={() => setShowRegisterDeviceModal(true)}>
+                          <Icon name="plus-circle" size={16} /> Register Device
+                        </button>
+                        <button className="quick-action-btn" onClick={() => alert("Select a patient from the patient table below to assign a device.")}>
+                          <Icon name="link" size={16} /> Assign Device
+                        </button>
+                        <button className="quick-action-btn" onClick={() => alert("Scanner Initializing... Please point camera at device QR Code badge.")}>
+                          <Icon name="qr-code" size={16} /> Scan QR Code
+                        </button>
+                        <button className="quick-action-btn" onClick={() => alert("Generating clinical PDF reports for the Chief Medical Officer...")}>
+                          <Icon name="file-text" size={16} /> Generate Report
+                        </button>
+                        <button className="quick-action-btn" onClick={() => alert("Toggling maintenance status. Please select target devices.")}>
+                          <Icon name="hammer" size={16} /> Maintenance Mode
+                        </button>
+                      </div>
+
+                      {/* MIDDLE GRID: 7 CHARTS ANALYTICS & TODAY'S STATISTICS WIDGETS */}
+                      <div className="dashboard-middle-grid">
+                        <div className="card-container">
+                          <div className="card-header-row">
+                            <div>
+                              <h3 className="card-title"><Icon name="bar-chart-3" /> Telemetry Charts & Trends</h3>
+                              <p className="card-subtitle">Real-time IoT patient data visualization</p>
+                            </div>
+                          </div>
+
+                          <div className="charts-grid-wrapper">
+                            <div className="chart-box">
+                              <span className="chart-header">Patient Flow Trend (24h)</span>
+                              <div className="chart-placeholder">
+                                <svg className="chart-svg-container" viewBox="0 0 100 50" preserveAspectRatio="none">
+                                  <path d="M0,45 Q20,20 40,30 T80,10 T100,25" fill="none" stroke="var(--primary)" strokeWidth="2.5" />
+                                  <path d="M0,45 Q20,20 40,30 T80,10 T100,25 L100,50 L0,50 Z" fill="rgba(12,90,147,0.06)" />
+                                </svg>
+                              </div>
+                            </div>
+
+                            <div className="chart-box">
+                              <span className="chart-header">Alert Spike Frequency</span>
+                              <div className="chart-placeholder">
+                                <svg className="chart-svg-container" viewBox="0 0 100 50" preserveAspectRatio="none">
+                                  <rect x="5" y="35" width="8" height="15" fill="var(--accent)" rx="2" />
+                                  <rect x="20" y="25" width="8" height="25" fill="var(--accent)" rx="2" />
+                                  <rect x="35" y="10" width="8" height="40" fill="var(--danger)" rx="2" />
+                                  <rect x="50" y="20" width="8" height="30" fill="var(--warning)" rx="2" />
+                                  <rect x="65" y="38" width="8" height="12" fill="var(--accent)" rx="2" />
+                                  <rect x="80" y="42" width="8" height="8" fill="var(--accent)" rx="2" />
+                                  <rect x="95" y="30" width="8" height="20" fill="var(--accent)" rx="2" />
+                                </svg>
+                              </div>
+                            </div>
+
+                            <div className="chart-box">
+                              <span className="chart-header">Device Usage Rate</span>
+                              <div className="chart-placeholder">
+                                <svg className="chart-svg-container" viewBox="0 0 100 50" preserveAspectRatio="none">
+                                  <line x1="0" y1="40" x2="100" y2="40" stroke="#E2E8F0" strokeWidth="1" />
+                                  <path d="M0,35 L20,38 L40,25 L60,18 L80,22 L100,12" fill="none" stroke="var(--accent)" strokeWidth="2.5" />
+                                  <circle cx="100" cy="12" r="2.5" fill="var(--accent)" />
+                                </svg>
+                              </div>
+                            </div>
+
+                            <div className="chart-box">
+                              <span className="chart-header">Flow Volume Index vs Activity</span>
+                              <div className="chart-placeholder">
+                                <svg className="chart-svg-container" viewBox="0 0 100 50" preserveAspectRatio="none">
+                                  <path d="M0,45 L15,35 L30,42 L45,15 L60,25 L75,10 L90,20 L100,5" fill="none" stroke="var(--primary)" strokeWidth="2" />
+                                  <path d="M0,40 L15,38 L30,35 L45,28 L60,30 L75,15 L90,12 L100,8" fill="none" stroke="var(--accent)" strokeWidth="2" strokeDasharray="3 3" />
+                                </svg>
+                              </div>
+                            </div>
+
+                            <div className="chart-box">
+                              <span className="chart-header">Battery Degradation Curve (Monthly)</span>
+                              <div className="chart-placeholder">
+                                <svg className="chart-svg-container" viewBox="0 0 100 50" preserveAspectRatio="none">
+                                  <path d="M0,5 L20,6 L40,8 L60,8 L80,12 L100,14" fill="none" stroke="var(--accent)" strokeWidth="2.5" />
+                                  <line x1="0" y1="14" x2="100" y2="14" stroke="var(--danger)" strokeWidth="1" strokeDasharray="2 2" />
+                                </svg>
+                              </div>
+                            </div>
+
+                            <div className="chart-box">
+                              <span className="chart-header">Total Urine Output per Ward (Liters)</span>
+                              <div className="chart-placeholder">
+                                <div className="spark-bar-graph" style={{ width: "100%", height: "100%", marginTop: "5px" }}>
+                                  <div className="spark-bar-item">
+                                    <div className="spark-bar-label-row"><span>Ward A (ICU)</span><span>42.5 L</span></div>
+                                    <div className="spark-bar-track"><div className="spark-bar-fill" style={{ width: "85%", backgroundColor: "var(--primary)" }}></div></div>
+                                  </div>
+                                  <div className="spark-bar-item">
+                                    <div className="spark-bar-label-row"><span>Ward B (Geriatrics)</span><span>28.1 L</span></div>
+                                    <div className="spark-bar-track"><div className="spark-bar-fill" style={{ width: "62%", backgroundColor: "var(--accent)" }}></div></div>
+                                  </div>
+                                  <div className="spark-bar-item">
+                                    <div className="spark-bar-label-row"><span>Ward C (Surgery)</span><span>14.8 L</span></div>
+                                    <div className="spark-bar-track"><div className="spark-bar-fill" style={{ width: "35%", backgroundColor: "var(--warning)" }}></div></div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="chart-box" style={{ gridColumn: "span 2", height: "180px" }}>
+                              <span className="chart-header">IoT Device Connectivity Status</span>
+                              <div className="pie-chart-inner">
+                                <div className="donut-svg-wrapper">
+                                  <svg width="110" height="110" viewBox="0 0 36 36" className="donut">
+                                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="#F1F5F9" strokeWidth="3" />
+                                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--accent)" strokeWidth="3.2" strokeDasharray="80 20" strokeDashoffset="25" />
+                                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--warning)" strokeWidth="3.2" strokeDasharray="15 85" strokeDashoffset="5" />
+                                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--danger)" strokeWidth="3.2" strokeDasharray="5 95" strokeDashoffset="90" />
+                                  </svg>
+                                  <div className="donut-label-center">
+                                    <div className="donut-num">186</div>
+                                    <div className="donut-lbl">Active</div>
+                                  </div>
+                                </div>
+
+                                <div className="donut-legends">
+                                  <div className="legend-item">
+                                    <span className="legend-bullet" style={{ backgroundColor: "var(--accent)" }}></span>
+                                    <span>Connected (80%)</span>
+                                  </div>
+                                  <div className="legend-item">
+                                    <span className="legend-bullet" style={{ backgroundColor: "var(--warning)" }}></span>
+                                    <span>Standby (15%)</span>
+                                  </div>
+                                  <div className="legend-item">
+                                    <span className="legend-bullet" style={{ backgroundColor: "var(--danger)" }}></span>
+                                    <span>Offline (5%)</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="card-container">
+                          <div className="card-header-row">
+                            <div>
+                              <h3 className="card-title"><Icon name="grid" /> Today's Statistics</h3>
+                              <p className="card-subtitle">Hospital ERP metrics snapshot</p>
+                            </div>
+                          </div>
+
+                          <div className="widgets-list">
+                            <div className="widget-item">
+                              <div className="widget-details">
+                                <div className="widget-avatar-ico"><Icon name="bed" /></div>
+                                <div>
+                                  <div className="widget-title">Hospital Occupancy</div>
+                                  <div className="widget-desc">Beds filled / Total</div>
+                                </div>
+                              </div>
+                              <div className="widget-value">298 / 350 <div className="widget-badge" style={{ backgroundColor: "var(--primary-light)", color: "var(--primary)" }}>85.1% Rate</div></div>
+                            </div>
+
+                            <div className="widget-item">
+                              <div className="widget-details">
+                                <div className="widget-avatar-ico"><Icon name="droplet" /></div>
+                                <div>
+                                  <div className="widget-title">Average Flow Rate</div>
+                                  <div className="widget-desc">Patient average hourly rate</div>
+                                </div>
+                              </div>
+                              <div className="widget-value">32.4 mL/h <div className="widget-badge" style={{ backgroundColor: "var(--accent-light)", color: "var(--accent)" }}>Nominal Flow</div></div>
+                            </div>
+
+                            <div className="widget-item">
+                              <div className="widget-details">
+                                <div className="widget-avatar-ico"><Icon name="thermometer" /></div>
+                                <div>
+                                  <div className="widget-title">Average Temp</div>
+                                  <div className="widget-desc">Urinary tract monitoring</div>
+                                </div>
+                              </div>
+                              <div className="widget-value">36.9 °C <div className="widget-badge" style={{ backgroundColor: "var(--accent-light)", color: "var(--accent)" }}>Healthy State</div></div>
+                            </div>
+
+                            <div className="widget-item">
+                              <div className="widget-details">
+                                <div className="widget-avatar-ico"><Icon name="flask" /></div>
+                                <div>
+                                  <div className="widget-title">Average Urine Output</div>
+                                  <div className="widget-desc">Daily clinical average</div>
+                                </div>
+                              </div>
+                              <div className="widget-value">780 mL <div className="widget-badge" style={{ backgroundColor: "var(--accent-light)", color: "var(--accent)" }}>Stabilized</div></div>
+                            </div>
+
+                            <div className="widget-item">
+                              <div className="widget-details">
+                                <div className="widget-avatar-ico"><Icon name="battery" /></div>
+                                <div>
+                                  <div className="widget-title">Battery Health Summary</div>
+                                  <div className="widget-desc">Device battery degradation</div>
+                                </div>
+                              </div>
+                              <div className="widget-value">Normal <div className="widget-badge" style={{ backgroundColor: "var(--accent-light)", color: "var(--accent)" }}>96% Capacity</div></div>
+                            </div>
+
+                            <div className="widget-item">
+                              <div className="widget-details">
+                                <div className="widget-avatar-ico"><Icon name="cpu" /></div>
+                                <div>
+                                  <div className="widget-title">Device Health Summary</div>
+                                  <div className="widget-desc">BioFlow firmware checks</div>
+                                </div>
+                              </div>
+                              <div className="widget-value">Optimal <div className="widget-badge" style={{ backgroundColor: "var(--accent-light)", color: "var(--accent)" }}>98% Connected</div></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* BOTTOM GRID: TABLES */}
+                      <div className="dashboard-bottom-grid">
+                        <div className="card-container">
+                          <div className="card-header-row">
+                            <div>
+                              <h3 className="card-title" style={{ color: "var(--danger)" }}><Icon name="alert-triangle" /> Recent Clinical Alerts</h3>
+                              <p className="card-subtitle">Real-time alerts requiring nursing attention</p>
+                            </div>
+                          </div>
+                          <div className="table-responsive">
+                            <table className="hospital-table">
+                              <thead>
+                                <tr>
+                                  <th>Patient</th>
+                                  <th>Device</th>
+                                  <th>Alert Type</th>
+                                  <th>Priority</th>
+                                  <th>Time</th>
+                                  <th>Status</th>
+                                  <th>Action</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {alerts.map((a) => (
+                                  <tr key={a.id}>
+                                    <td>
+                                      <div className="patient-cell">
+                                        <div className="patient-initials" style={{ backgroundColor: "var(--danger-light)", color: "var(--danger)" }}>
+                                          {a.patient.split(" ").map(n => n[0]).join("")}
+                                        </div>
+                                        <div>
+                                          <div style={{ fontWeight: 600, color: "var(--text-dark)" }}>{a.patient}</div>
+                                          <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>{a.bed}</div>
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td><code style={{ fontSize: "0.8rem", color: "var(--primary)", fontWeight: 600 }}>{a.device}</code></td>
+                                    <td>{a.type}</td>
+                                    <td><span className={`priority-badge ${a.priority}`}>{a.priority}</span></td>
+                                    <td>{a.time}</td>
+                                    <td><span className={`status-pill ${a.status === "Active" ? "critical" : "stable"}`}>{a.status}</span></td>
+                                    <td>
+                                      {a.status === "Active" ? (
+                                        <button className="action-link" onClick={() => dismissAlert(a.id)}>Dismiss</button>
+                                      ) : (
+                                        <span style={{ fontSize: "0.75rem", color: "var(--text-light)" }}>Resolved</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        <div className="card-container">
+                          <div className="card-header-row">
+                            <div>
+                              <h3 className="card-title"><Icon name="users" /> Ward Patient Directory</h3>
+                              <p className="card-subtitle">Active patient bed logs and assigned devices</p>
+                            </div>
+                          </div>
+                          <div className="table-responsive">
+                            <table className="hospital-table">
+                              <thead>
+                                <tr>
+                                  <th>Patient Name</th>
+                                  <th>Bed Number</th>
+                                  <th>Assigned Doctor</th>
+                                  <th>Assigned Device</th>
+                                  <th>Current Status</th>
+                                  <th>Action</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {filteredPatients.slice(0, 5).map((p) => (
+                                  <tr key={p.id}>
+                                    <td>
+                                      <div className="patient-cell">
+                                        <div className="patient-initials">{p.name.split(" ").map(n => n[0]).join("")}</div>
+                                        <div>
+                                          <div style={{ fontWeight: 600, color: "var(--text-dark)" }}>{p.name}</div>
+                                          <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>ID: {p.id}</div>
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td><strong>{p.bed}</strong></td>
+                                    <td>{p.doctor}</td>
+                                    <td><code style={{ fontSize: "0.8rem", color: "var(--primary)", fontWeight: 600 }}>{p.device}</code></td>
+                                    <td><span className={`status-pill ${p.status === "Critical" ? "critical" : p.status === "Warning" ? "warning" : "stable"}`}>{p.status}</span></td>
+                                    <td>
+                                      <button className="action-link" onClick={() => { setSelectedPatient(p); setCurrentTab("Patients"); }}>View</button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+
+                    </div>
+                  )}
+
+                  {/* TAB 2: PATIENT MANAGEMENT MODULE */}
+                  {currentTab === "Patients" && !selectedPatient && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }} className="fade-in">
+                      
+                      {/* Patient Management Header */}
+                      <div className="page-header">
+                        <div className="page-title-area">
+                          <h1>Patient Management</h1>
+                          <p>Central Patient Directory and IoT Device Mapping Dashboard</p>
+                        </div>
+
+                        <div className="header-actions">
+                          <select className="hospital-switch" style={{ padding: "0.6rem", border: "1px solid var(--border-color)" }} value={patientFilter} onChange={(e) => setPatientFilter(e.target.value)}>
+                            <option value="All">Filter: All Statuses</option>
+                            <option value="Stable">Filter: Stable</option>
+                            <option value="Warning">Filter: Warning</option>
+                            <option value="Critical">Filter: Critical</option>
+                          </select>
+                          
+                          <button className="btn-secondary" onClick={() => alert("Exporting Patient Registry to Excel (XLSX)... Details generated for 248 records.")}>
+                            <Icon name="download" size={15} />
+                            <span>Export CSV</span>
+                          </button>
+                          
+                          <button className="btn-primary" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }} onClick={() => setShowAddPatientModal(true)}>
+                            <Icon name="user-plus" size={15} />
+                            <span>Add New Patient</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* PATIENT STATISTICS GRID */}
+                      <section className="patient-stats-grid">
+                        <div className="summary-card clinical">
+                          <div className="card-info">
+                            <span className="card-label">Total Patients</span>
+                            <span className="card-value">{patients.length}</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="users" /></div>
+                        </div>
+                        <div className="summary-card vital">
+                          <div className="card-info">
+                            <span className="card-label">Active Monitoring</span>
+                            <span className="card-value">{patients.filter(p => p.device !== "None").length}</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="activity" /></div>
+                        </div>
+                        <div className="summary-card alert">
+                          <div className="card-info">
+                            <span className="card-label">Critical Patients</span>
+                            <span className="card-value" style={{ color: "var(--danger)" }}>{patients.filter(p => p.status === "Critical").length}</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="alert-triangle" /></div>
+                        </div>
+                        <div className="summary-card neutral">
+                          <div className="card-info">
+                            <span className="card-label">Discharged Today</span>
+                            <span className="card-value">8</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="user-minus" /></div>
+                        </div>
+                        <div className="summary-card vital">
+                          <div className="card-info">
+                            <span className="card-label">Assigned Devices</span>
+                            <span className="card-value">{patients.filter(p => p.device !== "None").length}</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="hard-drive" /></div>
+                        </div>
+                        <div className="summary-card warning">
+                          <div className="card-info">
+                            <span className="card-label">Waiting Assignment</span>
+                            <span className="card-value">{patients.filter(p => p.device === "None").length}</span>
+                          </div>
+                          <div className="card-icon-container"><Icon name="clock" /></div>
+                        </div>
+                      </section>
+
+                      {/* PATIENT MANAGEMENT DIRECTORY TABLE */}
+                      <div className="card-container">
+                        <div className="table-responsive">
+                          <table className="hospital-table">
+                            <thead>
+                              <tr>
+                                <th>Photo</th>
+                                <th>Patient Name</th>
+                                <th>Age / Gender</th>
+                                <th>Ward / Bed</th>
+                                <th>Diagnosis</th>
+                                <th>Assigned Staff</th>
+                                <th>Device ID</th>
+                                <th>Device Status</th>
+                                <th>Monitoring</th>
+                                <th>Admission Date</th>
+                                <th>Last Update</th>
+                                <th style={{ textAlign: "right" }}>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {filteredPatients.map((p) => (
+                                <tr key={p.id}>
+                                  <td>
+                                    <div className="patient-initials" style={{
+                                      backgroundColor: p.status === "Critical" ? "var(--danger-light)" : p.status === "Warning" ? "var(--warning-light)" : "var(--primary-light)",
+                                      color: p.status === "Critical" ? "var(--danger)" : p.status === "Warning" ? "var(--warning)" : "var(--primary)",
+                                      width: "36px", height: "36px"
+                                    }}>
+                                      {p.name.split(" ").map(n => n[0]).join("")}
+                                    </div>
+                                  </td>
+                                  <td>
+                                    <div style={{ fontWeight: 600, color: "var(--text-dark)" }}>{p.name}</div>
+                                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>ID: {p.id}</div>
+                                  </td>
+                                  <td>{p.age} yrs / {p.gender}</td>
+                                  <td><strong>{p.bed}</strong></td>
+                                  <td style={{ fontSize: "0.8rem", maxWidth: "160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.diagnosis}</td>
+                                  <td>
+                                    <div style={{ fontSize: "0.8rem", fontWeight: 550 }}>Doc: {p.doctor}</div>
+                                    <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Nurse: {p.nurse}</div>
+                                  </td>
+                                  <td><code style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--primary)" }}>{p.device}</code></td>
+                                  <td>
+                                    <span className={`status-dot ${p.device !== "None" ? "online" : "offline"}`} style={{ display: "inline-block", marginRight: "4px" }}></span>
+                                    <span style={{ fontSize: "0.75rem", fontWeight: "600" }}>{p.device !== "None" ? "Online" : "Offline"}</span>
+                                  </td>
+                                  <td>
+                                    <span className={`status-pill ${p.status === "Critical" ? "critical" : p.status === "Warning" ? "warning" : "stable"}`}>
+                                      {p.status}
+                                    </span>
+                                  </td>
+                                  <td>{p.admissionDate}</td>
+                                  <td>{p.lastUpdate}</td>
+                                  <td style={{ textAlign: "right" }}>
+                                    <div style={{ display: "flex", gap: "0.35rem", justifyContent: "flex-end" }}>
+                                      <button className="action-link" onClick={() => setSelectedPatient(p)}>View</button>
+                                      <button className="action-link" style={{ borderColor: "#CBD5E1" }} onClick={() => {
+                                        setSelectedPatient(p);
+                                        // Auto-focus nurse/doctor notes section
+                                        setTimeout(() => {
+                                          const el = document.getElementById("clinical-notes-anchor");
+                                          if(el) el.scrollIntoView({ behavior: 'smooth' });
+                                        }, 100);
+                                      }}>Notes</button>
+                                      <button className="action-link" style={{ borderColor: "var(--danger)", color: "var(--danger)" }} onClick={() => handleDischarge(p.id)}>Discharge</button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                    </div>
+                  )}
+
+                  {/* TAB 2.5: CLINICAL PATIENT PROFILE VIEW */}
+                  {currentTab === "Patients" && selectedPatient && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }} className="fade-in">
+                      
+                      {/* Back Navigation Bar */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-color)", paddingBottom: "1rem" }}>
+                        <button className="btn-secondary" onClick={() => setSelectedPatient(null)} style={{ border: "none", padding: "0.5rem 1rem" }}>
+                          <Icon name="arrow-left" size={16} />
+                          <span>Back to Patient Directory</span>
+                        </button>
+                        
+                        <div style={{ display: "flex", gap: "0.5rem" }}>
+                          <button className="btn-secondary" onClick={() => alert(`Generating Clinical Report PDF for ${selectedPatient.name} (ID: ${selectedPatient.id})...`)}>
+                            <Icon name="file-text" size={14} />
+                            <span>PDF Summary</span>
+                          </button>
+                          <button className="btn-secondary" onClick={() => alert(`Exporting Telemetry monitoring history to Excel...`)}>
+                            <Icon name="download" size={14} />
+                            <span>Download History</span>
+                          </button>
+                          <button className="btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.85rem" }} onClick={() => window.print()}>
+                            <Icon name="printer" size={14} />
+                            <span>Print Chart</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Main Grid: Demographics Sidebar (Left) & Monitoring Dashboard (Right) */}
+                      <div className="patient-profile-layout">
+                        
+                        {/* LEFT COLUMN: DEMOGRAPHICS & CATHETER DEVICE */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                          
+                          {/* Demographics Card */}
+                          <div className="card-container" style={{ padding: 0 }}>
+                            <div className="profile-card-demographics">
+                              <div className="profile-avatar-large">
+                                {selectedPatient.name.split(" ").map(n => n[0]).join("")}
+                              </div>
+                              <h2 style={{ fontFamily: "Outfit, sans-serif", fontSize: "1.4rem", color: "var(--text-dark)" }}>{selectedPatient.name}</h2>
+                              <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: "600" }}>Bed: {selectedPatient.bed} | ID: {selectedPatient.id}</p>
+                              
+                              <div className="patient-info-list">
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">Age / Gender</span>
+                                  <span className="patient-info-value">{selectedPatient.age} Yrs / {selectedPatient.gender}</span>
+                                </div>
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">Blood Group</span>
+                                  <span className="patient-info-value">{selectedPatient.bloodGroup}</span>
+                                </div>
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">Height / Weight</span>
+                                  <span className="patient-info-value">{selectedPatient.height} / {selectedPatient.weight}</span>
+                                </div>
+                                <div className="patient-info-item" style={{ border: "none", padding: 0 }}>
+                                  <span className="patient-info-label" style={{ color: "var(--danger)", fontWeight: "600" }}>Allergies</span>
+                                  <span className="patient-info-value" style={{ color: "var(--danger)" }}>{selectedPatient.allergies}</span>
+                                </div>
+                                <div className="patient-info-item" style={{ flexDirection: "column", border: "none", gap: "0.25rem", marginTop: "0.5rem" }}>
+                                  <span className="patient-info-label">Emergency Contact</span>
+                                  <span className="patient-info-value" style={{ fontSize: "0.8rem" }}>{selectedPatient.emergencyContact}</span>
+                                </div>
+                                <div className="patient-info-item" style={{ flexDirection: "column", border: "none", gap: "0.25rem" }}>
+                                  <span className="patient-info-label">Clinical Diagnosis</span>
+                                  <p style={{ fontSize: "0.8rem", color: "var(--text-dark)", backgroundColor: "var(--bg-main)", padding: "0.5rem", borderRadius: "6px" }}>
+                                    {selectedPatient.diagnosis}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Assigned CathGuard Device details */}
+                          <div className="card-container">
+                            <h3 className="card-title" style={{ fontSize: "0.95rem" }}><Icon name="hard-drive" /> Catheter Device Unit</h3>
+                            
+                            {selectedPatient.device !== "None" ? (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">Device ID</span>
+                                  <span className="patient-info-value" style={{ fontFamily: "monospace", color: "var(--primary)" }}>{selectedPatient.device}</span>
+                                </div>
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">Firmware</span>
+                                  <span className="patient-info-value">v1.4.2 (Latest)</span>
+                                </div>
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">Battery Level</span>
+                                  <span className="patient-info-value" style={{ color: selectedPatient.vitals.battery < 20 ? "var(--danger)" : "inherit" }}>
+                                    <Icon name="battery" size={14} style={{ marginRight: "4px" }} /> {selectedPatient.vitals.battery}%
+                                  </span>
+                                </div>
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">Wi-Fi Telemetry</span>
+                                  <span className="patient-info-value">{selectedPatient.vitals.wifi}% Signal</span>
+                                </div>
+                                <div className="patient-info-item">
+                                  <span className="patient-info-label">MQTT Client</span>
+                                  <span className="patient-info-value" style={{ color: "var(--accent)" }}>{selectedPatient.vitals.mqtt}</span>
+                                </div>
+                                <div className="patient-info-item" style={{ border: "none" }}>
+                                  <span className="patient-info-label">BioFlow Module</span>
+                                  <span className="patient-info-value" style={{ color: "var(--accent)", fontWeight: 700 }}>Nominal</span>
+                                </div>
+
+                                <div className="qr-container">
+                                  {/* Render standard visual vector QR Code */}
+                                  <svg className="qr-placeholder-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <rect width="24" height="24" fill="white"/>
+                                    <path d="M1 1h6v6H1V1zm1 1v4h4V2H2zm12-1h6v6h-6V1zm1 1v4h4V2h-4zM1 14h6v6H1v-6zm1 1v4h4v-4H2zm8-13h2v2h-2V2zm0 4h2v2h-2V6zm2-2h2v2h-2V4zm-2 6h2v2h-2v-2zm4-4h2v2h-2V6zm2 2h2v2h-2V8zm-6 6h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4-4h2v2h-2v-2zm2 2h2v2h-2v-2zm0-4h2v2h-2v-2zm2-2h2v2h-2V8zm-2 6h2v2h-2v-2zm4 4h2v2h-2v-2z" fill="black"/>
+                                  </svg>
+                                  <span style={{ fontSize: "0.65rem", color: "var(--text-muted)" }}>Scan QR Code to Verify Link</span>
+                                </div>
+
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.5rem" }}>
+                                  <button className="btn-secondary" style={{ padding: "0.4rem", fontSize: "0.75rem", width: "100%", justifyContent: "center" }} onClick={() => runSelfTest(selectedPatient.device)}>Run Module Self Test</button>
+                                  <button className="btn-secondary" style={{ padding: "0.4rem", fontSize: "0.75rem", width: "100%", justifyContent: "center", color: "var(--danger)", borderColor: "var(--danger-light)" }} onClick={removeDevice}>Release Linked Device</button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div style={{ textAlign: "center", padding: "1.5rem 0" }}>
+                                <Icon name="hard-drive-download" size={32} className="text-slate-400" style={{ marginBottom: "0.5rem" }} />
+                                <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "1rem" }}>No Smart Catheter module linked to this bed.</p>
+                                <button className="btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", width: "100%" }} onClick={handleQRScanner}>
+                                  <Icon name="qr-code" size={14} style={{ marginRight: "4px" }} /> Scan Device QR Code
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* RIGHT COLUMN: SENSOR METRICS, CHARTS, TIMELINES & CLINICAL NOTES */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                          
+                          {/* Live Sensor Metrics Dashboard (3x3 Grid) */}
+                          <div className="card-container">
+                            <div className="card-header-row" style={{ border: "none", padding: 0 }}>
+                              <h3 className="card-title"><Icon name="activity" /> Live Telemetry Feed (Smart Sensors)</h3>
+                              <span style={{ fontSize: "0.75rem", backgroundColor: "var(--accent-light)", color: "var(--accent)", padding: "0.25rem 0.5rem", borderRadius: "4px", fontWeight: "700" }}>MQTT Stream Connected</span>
+                            </div>
+
+                            <div className="sensors-grid-3x3">
+                              {/* 1. Flow Rate */}
+                              <div className={`sensor-card-vitals ${selectedPatient.device !== "None" ? "normal" : "warning"}`}>
+                                <div className="sensor-card-header">
+                                  <span>Flow Rate</span>
+                                  <Icon name="droplet" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.flow} ml/min` : "0.0 ml/min"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? "Nominal Flow" : "Unmonitored"}</span>
+                                  </div>
+                                  <svg className="sparkline-svg" viewBox="0 0 100 40">
+                                    <path d="M0,35 Q20,20 40,30 T80,10 T100,20" fill="none" stroke="var(--accent)" strokeWidth="2" />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* 2. Catheter Pressure */}
+                              <div className={`sensor-card-vitals ${selectedPatient.device !== "None" ? (selectedPatient.vitals.pressure > 20 ? "critical" : "normal") : "warning"}`}>
+                                <div className="sensor-card-header">
+                                  <span>Catheter Pressure</span>
+                                  <Icon name="gauge" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.pressure} mmHg` : "0 mmHg"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? (selectedPatient.vitals.pressure > 20 ? "Blockage Warning" : "Nominal Pressure") : "Unmonitored"}</span>
+                                  </div>
+                                  <svg className="sparkline-svg" viewBox="0 0 100 40">
+                                    <path d="M0,30 Q20,38 40,15 T80,25 T100,32" fill="none" stroke={selectedPatient.vitals.pressure > 20 ? "var(--danger)" : "var(--primary)"} strokeWidth="2" />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* 3. Urine Temperature */}
+                              <div className={`sensor-card-vitals ${selectedPatient.device !== "None" ? (selectedPatient.vitals.temp > 37.5 ? "warning" : "normal") : "warning"}`}>
+                                <div className="sensor-card-header">
+                                  <span>Urine Temp</span>
+                                  <Icon name="thermometer" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.temp} °C` : "0.0 °C"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? (selectedPatient.vitals.temp > 37.5 ? "Sub-Febrile" : "Normal Temp") : "Unmonitored"}</span>
+                                  </div>
+                                  <svg className="sparkline-svg" viewBox="0 0 100 40">
+                                    <path d="M0,25 L20,26 L40,26 L60,25 L80,24 L100,25" fill="none" stroke="var(--accent)" strokeWidth="2" />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* 4. Urine Turbidity */}
+                              <div className={`sensor-card-vitals ${selectedPatient.device !== "None" ? (selectedPatient.vitals.turbidity > 20 ? "critical" : "normal") : "warning"}`}>
+                                <div className="sensor-card-header">
+                                  <span>Turbidity</span>
+                                  <Icon name="flask" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.turbidity} NTU` : "0 NTU"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? (selectedPatient.vitals.turbidity > 20 ? "High Cloudiness" : "Clear Output") : "Unmonitored"}</span>
+                                  </div>
+                                  <svg className="sparkline-svg" viewBox="0 0 100 40">
+                                    <path d="M0,35 Q20,38 40,32 T80,12 T100,8" fill="none" stroke={selectedPatient.vitals.turbidity > 20 ? "var(--danger)" : "var(--accent)"} strokeWidth="2" />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* 5. Collection Bag Level */}
+                              <div className={`sensor-card-vitals ${selectedPatient.device !== "None" ? (selectedPatient.vitals.bag > 800 ? "warning" : "normal") : "warning"}`}>
+                                <div className="sensor-card-header">
+                                  <span>Collection Bag</span>
+                                  <Icon name="archive" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.bag} mL` : "0 mL"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? (selectedPatient.vitals.bag > 800 ? "Empty Required" : "Accumulating") : "Unmonitored"}</span>
+                                  </div>
+                                  <svg className="sparkline-svg" viewBox="0 0 100 40">
+                                    <path d="M0,38 L20,32 L40,24 L60,18 L80,12 L100,5" fill="none" stroke="var(--primary)" strokeWidth="2" />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* 6. Battery Status */}
+                              <div className={`sensor-card-vitals ${selectedPatient.device !== "None" ? (selectedPatient.vitals.battery < 20 ? "critical" : "normal") : "warning"}`}>
+                                <div className="sensor-card-header">
+                                  <span>Battery status</span>
+                                  <Icon name="battery" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.battery}%` : "0%"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? (selectedPatient.vitals.battery < 20 ? "Low Power Alert" : "Healthy Battery") : "Unmonitored"}</span>
+                                  </div>
+                                  <svg className="sparkline-svg" viewBox="0 0 100 40">
+                                    <path d="M0,5 L50,10 L100,15" fill="none" stroke="var(--accent)" strokeWidth="2" />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* 7. Wi-Fi Signal Strength */}
+                              <div className="sensor-card-vitals normal">
+                                <div className="sensor-card-header">
+                                  <span>Wi-Fi Strength</span>
+                                  <Icon name="wifi" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.wifi}%` : "0%"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? "Signal Stable" : "Offline"}</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* 8. MQTT Connected */}
+                              <div className={`sensor-card-vitals ${selectedPatient.device !== "None" ? "normal" : "critical"}`}>
+                                <div className="sensor-card-header">
+                                  <span>MQTT Client</span>
+                                  <Icon name="server" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num" style={{ fontSize: "1.5rem" }}>{selectedPatient.device !== "None" ? "Connected" : "Disconnected"}</span>
+                                    <span className="sensor-value-status">{selectedPatient.device !== "None" ? "Broker Active" : "No Session"}</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* 9. Device Health */}
+                              <div className="sensor-card-vitals normal">
+                                <div className="sensor-card-header">
+                                  <span>Device Health</span>
+                                  <Icon name="shield-alert" size={14} />
+                                </div>
+                                <div className="sensor-card-body">
+                                  <div className="sensor-card-value-display">
+                                    <span className="sensor-value-num">{selectedPatient.device !== "None" ? `${selectedPatient.vitals.health}%` : "0%"}</span>
+                                    <span className="sensor-value-status">Self Diagnostics OK</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Interactive Telemetry Graph Panel */}
+                          <div className="card-container">
+                            <div className="card-header-row">
+                              <div>
+                                <h3 className="card-title"><Icon name="line-chart" /> Telemetry Charts & Trend Mapping</h3>
+                                <p className="card-subtitle">Active mapping for device sensor tracking</p>
+                              </div>
+                              
+                              <div className="filter-btn-group">
+                                <button className={`filter-btn-option ${chartInterval === "Hour" ? "active" : ""}`} onClick={() => setChartInterval("Hour")}>Last Hour</button>
+                                <button className={`filter-btn-option ${chartInterval === "24h" ? "active" : ""}`} onClick={() => setChartInterval("24h")}>Last 24 Hours</button>
+                                <button className={`filter-btn-option ${chartInterval === "Week" ? "active" : ""}`} onClick={() => setChartInterval("Week")}>Last Week</button>
+                                <button className="filter-btn-option" onClick={() => alert("Custom Date Range Selector: Set window parameters.")}>Custom Date</button>
+                              </div>
+                            </div>
+
+                            {/* Chart Toggles */}
+                            <div style={{ display: "flex", gap: "0.5rem" }}>
+                              <button className={`btn-secondary ${activeChartType === "Flow" ? "active" : ""}`} style={{ padding: "0.4rem 0.8rem", fontSize: "0.8rem", backgroundColor: activeChartType === "Flow" ? "var(--primary-light)" : "", color: activeChartType === "Flow" ? "var(--primary)" : "" }} onClick={() => setActiveChartType("Flow")}>Flow Rate Trend</button>
+                              <button className={`btn-secondary ${activeChartType === "Pressure" ? "active" : ""}`} style={{ padding: "0.4rem 0.8rem", fontSize: "0.8rem", backgroundColor: activeChartType === "Pressure" ? "var(--primary-light)" : "", color: activeChartType === "Pressure" ? "var(--primary)" : "" }} onClick={() => setActiveChartType("Pressure")}>Catheter Pressure</button>
+                              <button className={`btn-secondary ${activeChartType === "Temp" ? "active" : ""}`} style={{ padding: "0.4rem 0.8rem", fontSize: "0.8rem", backgroundColor: activeChartType === "Temp" ? "var(--primary-light)" : "", color: activeChartType === "Temp" ? "var(--primary)" : "" }} onClick={() => setActiveChartType("Temp")}>Urine Temp</button>
+                              <button className={`btn-secondary ${activeChartType === "Turbidity" ? "active" : ""}`} style={{ padding: "0.4rem 0.8rem", fontSize: "0.8rem", backgroundColor: activeChartType === "Turbidity" ? "var(--primary-light)" : "", color: activeChartType === "Turbidity" ? "var(--primary)" : "" }} onClick={() => setActiveChartType("Turbidity")}>Turbidity Index</button>
+                              <button className={`btn-secondary ${activeChartType === "Bag" ? "active" : ""}`} style={{ padding: "0.4rem 0.8rem", fontSize: "0.8rem", backgroundColor: activeChartType === "Bag" ? "var(--primary-light)" : "", color: activeChartType === "Bag" ? "var(--primary)" : "" }} onClick={() => setActiveChartType("Bag")}>Bag Drainage</button>
+                            </div>
+
+                            {/* SVG Chart Drawing */}
+                            <div className="chart-box" style={{ height: "260px" }}>
+                              <div className="chart-placeholder" style={{ height: "200px" }}>
+                                <svg className="chart-svg-container" viewBox="0 0 100 50" preserveAspectRatio="none">
+                                  {/* Gridlines */}
+                                  <line x1="0" y1="10" x2="100" y2="10" stroke="#F1F5F9" strokeWidth="0.5" />
+                                  <line x1="0" y1="25" x2="100" y2="25" stroke="#F1F5F9" strokeWidth="0.5" />
+                                  <line x1="0" y1="40" x2="100" y2="40" stroke="#F1F5F9" strokeWidth="0.5" />
+                                  
+                                  {/* Trendline */}
+                                  <path 
+                                    d={`M ${buildSVGGraphPath(activeChartType, chartInterval)}`} 
+                                    fill="none" 
+                                    stroke="var(--primary)" 
+                                    strokeWidth="2.5" 
+                                    style={{ transition: 'all 0.5s ease' }}
+                                  />
+                                </svg>
+                                
+                                <span style={{ position: "absolute", bottom: "-20px", left: "0", fontSize: "0.7rem", color: "var(--text-light)" }}>Start Timeline</span>
+                                <span style={{ position: "absolute", bottom: "-20px", right: "0", fontSize: "0.7rem", color: "var(--text-light)" }}>Now ({chartInterval})</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Notes and Timelines columns */}
+                          <div className="notes-container-grid" id="clinical-notes-anchor">
+                            
+                            {/* Doctor Clinical Notes */}
+                            <div className="clinical-notes-card">
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", borderBottom: "1px solid var(--border-color)", paddingBottom: "0.5rem" }}>
+                                <h3 className="card-title" style={{ fontSize: "0.95rem" }}><Icon name="user-check" /> Doctor Diagnosis Notes</h3>
+                                <button className="action-link" style={{ fontSize: "0.75rem", padding: "0.25rem 0.5rem" }} onClick={() => {
+                                  const text = prompt("Edit Diagnosis Notes:", clinicalNotes.diagnosis);
+                                  if (text !== null) setClinicalNotes({ ...clinicalNotes, diagnosis: text });
+                                }}>Edit Notes</button>
+                              </div>
+
+                              <div className="note-field">
+                                <div className="note-field-label">Diagnosis Summary</div>
+                                <div className="note-field-value">{clinicalNotes.diagnosis}</div>
+                              </div>
+                              <div className="note-field">
+                                <div className="note-field-label">Treatment & Plan</div>
+                                <div className="note-field-value">{clinicalNotes.treatment}</div>
+                              </div>
+                              <div className="note-field">
+                                <div className="note-field-label">Prescribed Medication</div>
+                                <div className="note-field-value">{clinicalNotes.medication}</div>
+                              </div>
+                              <div className="note-field">
+                                <div className="note-field-label">Nursing Observation Target</div>
+                                <div className="note-field-value">{clinicalNotes.observation}</div>
+                              </div>
+                              <div className="note-field" style={{ border: "none", marginBottom: 0 }}>
+                                <div className="note-field-label">Next Case Review Date</div>
+                                <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--primary)" }}>{clinicalNotes.nextReview}</div>
+                              </div>
+                            </div>
+
+                            {/* Nurse Ward Observation Notes */}
+                            <div className="clinical-notes-card">
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", borderBottom: "1px solid var(--border-color)", paddingBottom: "0.5rem" }}>
+                                <h3 className="card-title" style={{ fontSize: "0.95rem" }}><Icon name="clipboard-list" /> Nurse Shift Handover Notes</h3>
+                                <button className="action-link" style={{ fontSize: "0.75rem", padding: "0.25rem 0.5rem" }} onClick={() => {
+                                  const text = prompt("Edit Handover Observation:", clinicalNotes.nurseCond);
+                                  if (text !== null) setClinicalNotes({ ...clinicalNotes, nurseCond: text });
+                                }}>Edit Handover</button>
+                              </div>
+
+                              <div className="note-field">
+                                <div className="note-field-label">Urine Bag Drainage History</div>
+                                <div className="note-field-value">{clinicalNotes.nurseBag}</div>
+                              </div>
+                              <div className="note-field">
+                                <div className="note-field-label">Catheter Position Check</div>
+                                <div className="note-field-value">{clinicalNotes.nurseCath}</div>
+                              </div>
+                              <div className="note-field">
+                                <div className="note-field-label">Cleanliness & Hygiene</div>
+                                <div className="note-field-value">{clinicalNotes.nurseClean}</div>
+                              </div>
+                              <div className="note-field">
+                                <div className="note-field-label">Patient Physical Condition</div>
+                                <div className="note-field-value">{clinicalNotes.nurseCond}</div>
+                              </div>
+                              <div className="note-field" style={{ border: "none", marginBottom: 0 }}>
+                                <div className="note-field-label">Assigned Supervisor</div>
+                                <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--text-dark)" }}>Sister Nancy (Nurse Admin)</div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Alerts Timeline & Patient Logs */}
+                          <div className="notes-container-grid">
+                            
+                            {/* Live Alert Tracking Timeline */}
+                            <div className="clinical-notes-card">
+                              <h3 className="card-title" style={{ fontSize: "0.95rem", borderBottom: "1px solid var(--border-color)", paddingBottom: "0.5rem", marginBottom: "1rem" }}><Icon name="alert-triangle" /> Bed Alert Timeline Logs</h3>
+                              <div className="timeline-vertical-wrapper" style={{ paddingLeft: "1.2rem" }}>
+                                <div className="timeline-vertical-line" style={{ left: "4px" }}></div>
+                                
+                                {alerts.filter(a => a.patient === selectedPatient.name).map((al) => (
+                                  <div className="timeline-vertical-item" key={al.id}>
+                                    <div className={`timeline-vertical-node ${al.status === "Active" ? "alert" : "success"}`} style={{ left: "-17px" }}></div>
+                                    <div className="timeline-vertical-content">
+                                      <div className="timeline-vertical-time">{al.time} — Priority: {al.priority.toUpperCase()}</div>
+                                      <div className="timeline-vertical-title" style={{ color: al.status === "Active" ? "var(--danger)" : "var(--accent)" }}>{al.type}</div>
+                                      <div className="timeline-vertical-desc" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.25rem" }}>
+                                        <span>Status: {al.status}</span>
+                                        {al.status === "Active" && (
+                                          <button className="action-link" style={{ fontSize: "0.65rem", padding: "0.15rem 0.35rem" }} onClick={() => dismissAlert(al.id)}>Acknowledge</button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+
+                                <div className="timeline-vertical-item">
+                                  <div className="timeline-vertical-node success" style={{ left: "-17px" }}></div>
+                                  <div className="timeline-vertical-content">
+                                    <div className="timeline-vertical-time">08:00 AM</div>
+                                    <div className="timeline-vertical-title">BioFlow Module Calibrated</div>
+                                    <div className="timeline-vertical-desc">Self tests passed successfully.</div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Patient Event Timeline */}
+                            <div className="clinical-notes-card">
+                              <h3 className="card-title" style={{ fontSize: "0.95rem", borderBottom: "1px solid var(--border-color)", paddingBottom: "0.5rem", marginBottom: "1rem" }}><Icon name="clock" /> Patient Event Timeline</h3>
+                              <div className="timeline-vertical-wrapper" style={{ paddingLeft: "1.2rem" }}>
+                                <div className="timeline-vertical-line" style={{ left: "4px" }}></div>
+
+                                <div className="timeline-vertical-item">
+                                  <div className="timeline-vertical-node info" style={{ left: "-17px" }}></div>
+                                  <div className="timeline-vertical-content">
+                                    <div className="timeline-vertical-time">July 14, 2026 — 08:30 AM</div>
+                                    <div className="timeline-vertical-title">Monitoring Cycle Cycle-02 Started</div>
+                                    <div className="timeline-vertical-desc">FastAPI cloud channel and WebSockets opened.</div>
+                                  </div>
+                                </div>
+
+                                <div className="timeline-vertical-item">
+                                  <div className="timeline-vertical-node info" style={{ left: "-17px" }}></div>
+                                  <div className="timeline-vertical-content">
+                                    <div className="timeline-vertical-time">July 12, 2026 — 10:15 AM</div>
+                                    <div className="timeline-vertical-title">Smart Catheter Linked</div>
+                                    <div className="timeline-vertical-desc">Assigned device unit: {selectedPatient.device !== "None" ? selectedPatient.device : "Pending Assignment"}.</div>
+                                  </div>
+                                </div>
+
+                                <div className="timeline-vertical-item">
+                                  <div className="timeline-vertical-node success" style={{ left: "-17px" }}></div>
+                                  <div className="timeline-vertical-content">
+                                    <div className="timeline-vertical-time">July 10, 2026 — 09:00 AM</div>
+                                    <div className="timeline-vertical-title">Admitted to Bed {selectedPatient.bed}</div>
+                                    <div className="timeline-vertical-desc">Admitted by Dr. Vance. General diagnosis entered.</div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                        </div>
+                      </div>
+
+                    </div>
+                  )}
+
+                  {currentTab === "Devices" && (
+                    <window.DevicesTab 
+                      devices={devices} 
+                      setDevices={setDevices} 
+                      patients={patients} 
+                      setPatients={setPatients} 
+                      alerts={alerts} 
+                      setAlerts={setAlerts} 
+                      showToast={showToast} 
+                      searchQuery={searchQuery} 
+                    />
+                  )}
+
+                  {currentTab === "Analytics" && (
+                    <window.AnalyticsTab showToast={showToast} />
+                  )}
+
+                  {currentTab === "Reports" && (
+                    <window.ReportsTab 
+                      patients={patients} 
+                      devices={devices} 
+                      showToast={showToast} 
+                    />
+                  )}
+
+                  {currentTab === "Files" && (
+                    <window.FilesTab showToast={showToast} />
+                  )}
+
+                  {currentTab === "Cloud Storage" && (
+                    <window.CloudStorageTab showToast={showToast} />
+                  )}
+
+                  {/* TEMPLATE VIEWS FOR DEVELOPMENT IN FOLLOW-UP STEPS */}
+                  {currentTab !== "Dashboard" && currentTab !== "Patients" && currentTab !== "Devices" && 
+                   currentTab !== "Analytics" && currentTab !== "Reports" && currentTab !== "Files" && 
+                   currentTab !== "Cloud Storage" && (
+                    <div className="card-container text-center" style={{ padding: "4rem", textAlign: "center" }} className="fade-in">
+                      <Icon name="construction" size={48} className="text-sky-700" style={{ marginBottom: "1rem" }} />
+                      <h2 style={{ fontFamily: "Outfit, sans-serif", fontSize: "1.5rem", color: "var(--text-dark)", marginBottom: "0.5rem" }}>Clinical Module Under Development</h2>
+                      <p style={{ color: "var(--text-muted)", fontSize: "0.95rem" }}>
+                        The <strong>{currentTab}</strong> module is currently being integrated into the Hospital ERP workspace.<br/> Please maintain active nursing supervisions via the Dashboard or Patients tabs.
+                      </p>
+                      <button className="btn-primary" style={{ marginTop: "1.5rem", padding: "0.6rem 1.25rem" }} onClick={() => setCurrentTab("Dashboard")}>Return to Dashboard</button>
+                    </div>
+                  )}
+
+                </div>
+              </div>
+
+              {/* MODALS */}
+              {showAddPatientModal && (
+                <div style={{
+                  position: "fixed",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: "rgba(15,23,42,0.6)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 99999
+                }}>
+                  <div className="glass" style={{
+                    width: "480px",
+                    backgroundColor: "white",
+                    borderRadius: "14px",
+                    boxShadow: "var(--shadow-lg)",
+                    padding: "2rem",
+                    animation: "fadeIn 0.3s ease-out"
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+                      <h3 style={{ fontFamily: "Outfit, sans-serif", fontSize: "1.25rem", color: "var(--text-dark)" }}>Register New Patient</h3>
+                      <button onClick={() => setShowAddPatientModal(false)} style={{ border: "none", background: "none", cursor: "pointer", color: "var(--text-muted)" }}>
+                        <Icon name="x" />
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAddPatient}>
+                      <div className="form-group">
+                        <label className="form-label">Patient Name</label>
+                        <input type="text" className="form-input" style={{ paddingLeft: "1rem" }} placeholder="e.g. John Doe" value={newPatient.name} onChange={(e) => setNewPatient({ ...newPatient, name: e.target.value })} required />
+                      </div>
+
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                        <div className="form-group">
+                          <label className="form-label">Age</label>
+                          <input type="number" className="form-input" style={{ paddingLeft: "1rem" }} placeholder="e.g. 64" value={newPatient.age} onChange={(e) => setNewPatient({ ...newPatient, age: e.target.value })} required />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">Gender</label>
+                          <select className="form-input" style={{ paddingLeft: "1rem" }} value={newPatient.gender} onChange={(e) => setNewPatient({ ...newPatient, gender: e.target.value })}>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Bed Assignment</label>
+                        <input type="text" className="form-input" style={{ paddingLeft: "1rem" }} placeholder="e.g. ICU-06 or Ward A-04" value={newPatient.bed} onChange={(e) => setNewPatient({ ...newPatient, bed: e.target.value })} required />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Attending Doctor</label>
+                        <input type="text" className="form-input" style={{ paddingLeft: "1rem" }} placeholder="e.g. Dr. Vance" value={newPatient.doctor} onChange={(e) => setNewPatient({ ...newPatient, doctor: e.target.value })} />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Clinical Diagnosis Summary</label>
+                        <input type="text" className="form-input" style={{ paddingLeft: "1rem" }} placeholder="e.g. Post-op Urinary Retention" value={newPatient.diagnosis} onChange={(e) => setNewPatient({ ...newPatient, diagnosis: e.target.value })} />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Assign Smart Catheter IoT Unit</label>
+                        <select className="form-input" style={{ paddingLeft: "1rem" }} value={newPatient.device} onChange={(e) => setNewPatient({ ...newPatient, device: e.target.value })}>
+                          <option value="None">None (Hold Assignment)</option>
+                          {devices.filter(d => d.patient === "None (Unassigned)").map(d => (
+                            <option key={d.id} value={d.id}>{d.id} ({d.battery}% Bat, Standby)</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "1rem", marginTop: "2rem" }}>
+                        <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={() => setShowAddPatientModal(false)}>Cancel</button>
+                        <button type="submit" className="btn-primary" style={{ flex: 1 }}>Register Patient</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {showRegisterDeviceModal && (
+                <div style={{
+                  position: "fixed",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: "rgba(15,23,42,0.6)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 99999
+                }}>
+                  <div className="glass" style={{
+                    width: "440px",
+                    backgroundColor: "white",
+                    borderRadius: "14px",
+                    boxShadow: "var(--shadow-lg)",
+                    padding: "2rem",
+                    animation: "fadeIn 0.3s ease-out"
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+                      <h3 style={{ fontFamily: "Outfit, sans-serif", fontSize: "1.25rem", color: "var(--text-dark)" }}>Register Smart Catheter Device</h3>
+                      <button onClick={() => setShowRegisterDeviceModal(false)} style={{ border: "none", background: "none", cursor: "pointer", color: "var(--text-muted)" }}>
+                        <Icon name="x" />
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleRegisterDevice}>
+                      <div className="form-group">
+                        <label className="form-label">Device Serial ID</label>
+                        <input type="text" className="form-input" style={{ paddingLeft: "1rem" }} placeholder="e.g. CG-7742" value={newDevice.id} onChange={(e) => setNewDevice({ ...newDevice, id: e.target.value })} required />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">Firmware Package Version</label>
+                        <select className="form-input" style={{ paddingLeft: "1rem" }} value={newDevice.firmware} onChange={(e) => setNewDevice({ ...newDevice, firmware: e.target.value })}>
+                          <option value="v1.4.2">v1.4.2 (Latest)</option>
+                          <option value="v1.4.1">v1.4.1</option>
+                          <option value="v1.4.0">v1.4.0</option>
+                        </select>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "1rem", marginTop: "2rem" }}>
+                        <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={() => setShowRegisterDeviceModal(false)}>Cancel</button>
+                        <button type="submit" className="btn-primary" style={{ flex: 1 }}>Register IoT Unit</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
+

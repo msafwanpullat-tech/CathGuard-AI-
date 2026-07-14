@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CathGuard AI+ - Mobile Applications Simulator</title>
+  
+  <!-- CSS Styles -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- CDNs for React, ReactDOM, Babel, and Lucide Icons -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Mobile Simulator Custom Layout */
+    body {
+      background-color: #F8FAFC;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .sim-container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Simulator Controls Sidebar */
+    .sim-controls {
+      width: 320px;
+      background: white;
+      border-right: 1px solid var(--border-color);
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.02);
+    }
+
+    .sim-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .sim-description {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .app-selector-btn {
+      width: 100%;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: white;
+      text-align: left;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: all 0.2s ease;
+    }
+
+    .app-selector-btn:hover {
+      background: var(--bg-main);
+      border-color: var(--primary-light);
+    }
+
+    .app-selector-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Smartphone Device Shell */
+    .phone-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .phone-chassis {
+      width: 375px;
+      height: 780px;
+      background: #0F172A; /* Outer metal border */
+      border-radius: 40px;
+      padding: 11px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      position: relative;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: white;
+      border-radius: 30px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Phone Status Bar */
+    .phone-status-bar {
+      height: 40px;
+      background: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 1.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      position: relative;
+      z-index: 10;
+    }
+
+    .phone-notch {
+      width: 110px;
+      height: 18px;
+      background: #0F172A;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 11;
+    }
+
+    .phone-content {
+      flex: 1;
+      overflow-y: auto;
+      background: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Bottom Navigation for Phone */
+    .phone-nav-bar {
+      height: 64px;
+      background: white;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: 8px;
+    }
+
+    .phone-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-decoration: none;
+      flex: 1;
+    }
+
+    .phone-nav-item.active {
+      color: var(--primary);
+    }
+
+    /* Sparkline widget */
+    .spark-line-mini {
+      height: 18px;
+      width: 60px;
+    }
+
+    /* Camera QR Mock overlay */
+    .camera-mock-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .scanner-reticle {
+      width: 180px;
+      height: 180px;
+      border: 3px solid var(--accent);
+      border-radius: 12px;
+      position: relative;
+      box-shadow: 0 0 15px var(--accent);
+      animation: scanPulse 1.5s infinite alternate;
+      margin-bottom: 2rem;
+    }
+
+    @keyframes scanPulse {
+      from { transform: scale(0.95); opacity: 0.8; }
+      to { transform: scale(1.05); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React Simulator App -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Helper Component for Lucide Icons
+    const Icon = ({ name, className = "", size = 20 }) => {
+      const elRef = useRef(null);
+      useEffect(() => {
+        if (elRef.current && window.lucide) {
+          elRef.current.innerHTML = "";
+          const iconEl = document.createElement("i");
+          iconEl.setAttribute("data-lucide", name);
+          iconEl.style.width = `${size}px`;
+          iconEl.style.height = `${size}px`;
+          iconEl.style.display = "inline-block";
+          if (className) {
+            className.split(" ").forEach(c => iconEl.classList.add(c));
+          }
+          elRef.current.appendChild(iconEl);
+          window.lucide.createIcons({
+            nodeList: [iconEl]
+          });
+        }
+      }, [name, className, size]);
+
+      return <span ref={elRef} className="flex items-center justify-center inline-flex" style={{ display: "inline-flex", verticalAlign: "middle" }} />;
+    };
+
+    // Shared Mock Data
+    const INITIAL_PATIENTS = [
+      { name: "James Miller", id: "P-8092", bed: "ICU-04", status: "Critical", diagnosis: "Acute Renal Blockage", device: "CG-9021", doctor: "Dr. Andrew Vance", nurse: "Nurse Nancy", flow: 12.4, press: 24, temp: 37.8, turbidity: 45, bag: 420 },
+      { name: "Sarah Connor", id: "P-1102", bed: "Ward B-12", status: "Warning", diagnosis: "Post-op Urinary Retention", device: "CG-1120", doctor: "Dr. Andrew Vance", nurse: "Nurse Nancy", flow: 8.5, press: 12, temp: 36.8, turbidity: 12, bag: 650 },
+      { name: "Robert Chen", id: "P-4509", bed: "ICU-02", status: "Stable", diagnosis: "Neurogenic Bladder monitor", device: "CG-8812", doctor: "Dr. Andrew Vance", nurse: "Nurse Nancy", flow: 32.5, press: 14, temp: 36.8, turbidity: 8, bag: 310 }
+    ];
+
+    const MOCK_ALERTS = [
+      { id: "A1", patient: "James Miller", time: "10:42 AM", priority: "Critical", description: "Catheter Pressure High (Blockage Risk)", device: "CG-9021" },
+      { id: "A2", patient: "Sarah Connor", time: "10:38 AM", priority: "Warning", description: "No Urine Flow (Leakage/Disconnection Risk)", device: "CG-1120" }
+    ];
+
+    function App() {
+      const [activeApp, setActiveApp] = useState("Doctor"); // Doctor, Nurse, Family
+      const [patients, setPatients] = useState(INITIAL_PATIENTS);
+      const [alerts, setAlerts] = useState(MOCK_ALERTS);
+
+      // App States
+      const [isLoggedIn, setIsLoggedIn] = useState(false);
+      
+      // Bottom Navigation Tabs
+      const [doctorTab, setDoctorTab] = useState("Home");
+      const [nurseTab, setNurseTab] = useState("Home");
+      const [familyTab, setFamilyTab] = useState("Home");
+
+      // Details view
+      const [selectedPatient, setSelectedPatient] = useState(null);
+
+      // Biometric Login Lock simulation
+      const [biometricScanning, setBiometricScanning] = useState(false);
+
+      // QR Scanner Simulator
+      const [scanningQR, setScanningQR] = useState(false);
+
+      // Nurse action states
+      const [toastMsg, setToastMsg] = useState(null);
+
+      // Nurse Notes states
+      const [nurseNotes, setNurseNotes] = useState({ observation: "", procedure: "", medication: "", remarks: "" });
+
+      // Maintenance states
+      const [showMaintenanceForm, setShowMaintenanceForm] = useState(false);
+
+      // Reset login state when toggling application
+      useEffect(() => {
+        setIsLoggedIn(false);
+        setSelectedPatient(null);
+        setScanningQR(false);
+        setShowMaintenanceForm(false);
+      }, [activeApp]);
+
+      const triggerToast = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(null), 3000);
+      };
+
+      const handleBiometricLogin = () => {
+        setBiometricScanning(true);
+        setTimeout(() => {
+          setBiometricScanning(false);
+          setIsLoggedIn(true);
+          triggerToast("Biometric verification success.");
+        }, 1500);
+      };
+
+      const dismissAlert = (id) => {
+        setAlerts(prev => prev.filter(a => a.id !== id));
+        triggerToast("Alert Acknowledged & Logged.");
+      };
+
+      // Nurse QR Code Scanner Simulation
+      const simulateQRScan = () => {
+        setScanningQR(true);
+        setTimeout(() => {
+          setScanningQR(false);
+          triggerToast("QR Scanned: Device CG-9099 mapped to selected bed.");
+        }, 2500);
+      };
+
+      // Nurse emptying bag action simulator
+      const emptyUrineBag = () => {
+        if (!selectedPatient) return;
+        setPatients(prev => prev.map(p => p.id === selectedPatient.id ? { ...p, bag: 0 } : p));
+        setSelectedPatient(prev => ({ ...prev, bag: 0 }));
+        triggerToast("Collection bag drained. Baseline set to 0mL.");
+      };
+
+      return (
+        <div className="sim-container">
+          
+          {/* SIMULATOR CONTROLS SIDEBAR */}
+          <div className="sim-controls">
+            <div className="sim-title">
+              <Icon name="smartphone" className="text-sky-700" size={24} />
+              <span>CathGuard App Sim</span>
+            </div>
+            
+            <p className="sim-description">
+              Select one of the three tailored Flutter Mobile App configurations below to preview respective layouts, permissions, and functions inside the interactive smartphone frame.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              <button 
+                className={`app-selector-btn ${activeApp === "Doctor" ? "active" : ""}`}
+                onClick={() => setActiveApp("Doctor")}
+              >
+                <Icon name="user-check" />
+                <span>Doctor Mobile App</span>
+              </button>
+
+              <button 
+                className={`app-selector-btn ${activeApp === "Nurse" ? "active" : ""}`}
+                onClick={() => setActiveApp("Nurse")}
+              >
+                <Icon name="activity" />
+                <span>Nurse Mobile App</span>
+              </button>
+
+              <button 
+                className={`app-selector-btn ${activeApp === "Family" ? "active" : ""}`}
+                onClick={() => setActiveApp("Family")}
+              >
+                <Icon name="users" />
+                <span>Family/Caregiver App</span>
+              </button>
+            </div>
+
+            <div style={{ marginTop: "auto", borderTop: "1px solid var(--border-color)", paddingTop: "1.5rem" }}>
+              <button className="btn-secondary" style={{ width: "100%", justifyContent: "center" }} onClick={() => window.location.href = "index.html"}>
+                <Icon name="layout-dashboard" />
+                <span>Back to Admin Portal</span>
+              </button>
+            </div>
+          </div>
+
+          {/* VIRTUAL SMARTPHONE SHELL */}
+          <div className="phone-wrapper">
+            <div className="phone-chassis">
+              <div className="phone-screen">
+                
+                {/* Status Bar */}
+                <div className="phone-notch"></div>
+                <div className="phone-status-bar">
+                  <span>10:45 AM</span>
+                  <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
+                    <Icon name="wifi" size={12} />
+                    <Icon name="battery" size={14} />
+                  </div>
+                </div>
+
+                {/* Simulated Screen Content */}
+                <div className="phone-content">
+                  
+                  {/* Toast Alert */}
+                  {toastMsg && (
+                    <div style={{
+                      position: "absolute",
+                      top: "50px",
+                      left: "5%",
+                      width: "90%",
+                      backgroundColor: "var(--text-dark)",
+                      color: "white",
+                      padding: "0.6rem",
+                      borderRadius: "8px",
+                      fontSize: "0.75rem",
+                      textAlign: "center",
+                      zIndex: 9999,
+                      boxShadow: "var(--shadow-md)"
+                    }}>
+                      {toastMsg}
+                    </div>
+                  )}
+
+                  {!isLoggedIn ? (
+                    /* ==================================================
+                       MOBILE LOGIN VIEW (Common styled per App)
+                       ================================================== */
+                    <div style={{ display: "flex", flexDirection: "column", padding: "2.5rem 1.5rem", flex: 1, backgroundColor: "white", justifyContent: "center" }} className="fade-in">
+                      <div style={{ textAlign: "center", marginBottom: "2rem" }}>
+                        <div style={{ display: "inline-flex", padding: "0.5rem", backgroundColor: "var(--primary-light)", borderRadius: "12px", marginBottom: "0.5rem" }}>
+                          <Icon name="shield-check" className="text-sky-700" size={32} />
+                        </div>
+                        <h2 style={{ fontFamily: "Outfit, sans-serif", fontSize: "1.4rem", color: "var(--text-dark)", margin: 0 }}>CathGuard <span className="brand-accent">AI+</span></h2>
+                        <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{activeApp.toUpperCase()} PORTAL LOGIN</span>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label" style={{ fontSize: "0.75rem" }}>Username / Email</label>
+                        <input type="text" className="form-input" style={{ paddingLeft: "1rem", height: "40px", fontSize: "0.85rem" }} placeholder={`e.g. ${activeApp.toLowerCase()}@hospital.org`} readOnly />
+                      </div>
+
+                      <div className="form-group" style={{ marginBottom: "1.5rem" }}>
+                        <label className="form-label" style={{ fontSize: "0.75rem" }}>Credentials Password</label>
+                        <input type="password" className="form-input" style={{ paddingLeft: "1rem", height: "40px", fontSize: "0.85rem" }} value="••••••••" readOnly />
+                      </div>
+
+                      <button 
+                        className="btn-primary" 
+                        style={{ width: "100%", height: "42px", justifyContent: "center", marginBottom: "1rem" }}
+                        onClick={() => setIsLoggedIn(true)}
+                      >
+                        Sign In Secured
+                      </button>
+
+                      {activeApp !== "Family" && (
+                        <button 
+                          className="btn-secondary" 
+                          style={{ width: "100%", height: "42px", justifyContent: "center", border: "1px dashed var(--primary)" }}
+                          onClick={handleBiometricLogin}
+                          disabled={biometricScanning}
+                        >
+                          <Icon name="fingerprint" size={16} />
+                          <span>{biometricScanning ? "Scanning FaceID..." : "Use Biometric Login"}</span>
+                        </button>
+                      )}
+
+                      <div style={{ textAlign: "center", marginTop: "2rem", fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                        <span>St. Mary's General Hospital Security. SSL Active.</span>
+                      </div>
+                    </div>
+                  ) : (
+                    /* ==================================================
+                       LOGGED IN MOBILE VIEWS
+                       ================================================== */
+                    <React.Fragment>
+                      
+                      {/* 1. DOCTOR APP VIEWS */}
+                      {activeApp === "Doctor" && (
+                        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                          
+                          {/* Doctor Header */}
+                          <div style={{ background: "white", padding: "1rem", borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <div>
+                              <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Welcome, Supervisor</span>
+                              <div style={{ fontWeight: 700, color: "var(--text-dark)", fontSize: "0.95rem" }}>Dr. Andrew Vance</div>
+                            </div>
+                            <span style={{ fontSize: "0.7rem", backgroundColor: "var(--primary-light)", color: "var(--primary)", padding: "0.2rem 0.5rem", borderRadius: "10px", fontWeight: "700" }}>Chief Medical Officer</span>
+                          </div>
+
+                          {/* Doctor Screen routing */}
+                          <div style={{ padding: "1rem", flex: 1, overflowY: "auto" }}>
+                            
+                            {/* TAB: Home */}
+                            {doctorTab === "Home" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }} className="fade-in">
+                                
+                                {/* Rounds / Stats cards */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                                  <div className="summary-card clinical" style={{ padding: "0.75rem" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>My Patients</span>
+                                    <span style={{ fontSize: "1.25rem", fontWeight: "700", display: "block" }}>12 Wards</span>
+                                  </div>
+                                  <div className="summary-card alert" style={{ padding: "0.75rem" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Critical alerts</span>
+                                    <span style={{ fontSize: "1.25rem", fontWeight: "700", display: "block", color: "var(--danger)" }}>{alerts.length} Active</span>
+                                  </div>
+                                </div>
+
+                                {/* Patient List */}
+                                <h3 style={{ fontSize: "0.85rem", margin: "0.5rem 0 0.25rem 0", color: "var(--text-dark)" }}>Patients Directory</h3>
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                  {patients.map(p => (
+                                    <div 
+                                      key={p.id} 
+                                      className="widget-item" 
+                                      style={{ padding: "0.75rem", background: "white", borderRadius: "10px", cursor: "pointer", border: "1px solid var(--border-color)" }}
+                                      onClick={() => setSelectedPatient(p)}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+                                        <div>
+                                          <strong style={{ fontSize: "0.85rem", color: "var(--text-dark)" }}>{p.name}</strong>
+                                          <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Bed: {p.bed} — Doctor Vance</div>
+                                        </div>
+                                        <span className={`status-pill ${p.status === "Critical" ? "critical" : p.status === "Warning" ? "warning" : "stable"}`} style={{ fontSize: "0.65rem", padding: "0.15rem 0.35rem" }}>
+                                          {p.status}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+
+                              </div>
+                            )}
+
+                            {/* TAB: Patients list screen */}
+                            {doctorTab === "Patients" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }} className="fade-in">
+                                <div className="search-bar-wrapper" style={{ margin: 0 }}>
+                                  <Icon name="search" size={14} style={{ position: "absolute", left: "0.5rem", top: "50%", transform: "translateY(-50%)" }} />
+                                  <input type="text" className="search-bar-input" placeholder="Search patients bed..." style={{ paddingLeft: "1.75rem", height: "36px", fontSize: "0.8rem" }} />
+                                </div>
+
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                  {patients.map(p => (
+                                    <div 
+                                      key={p.id} 
+                                      className="widget-item" 
+                                      style={{ padding: "0.75rem", background: "white", borderRadius: "10px", cursor: "pointer" }}
+                                      onClick={() => setSelectedPatient(p)}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+                                        <div>
+                                          <strong style={{ fontSize: "0.85rem", color: "var(--text-dark)" }}>{p.name}</strong>
+                                          <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>ID: {p.id} | Device: {p.device}</div>
+                                        </div>
+                                        <Icon name="chevron-right" size={16} />
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Patient Detail Subview */}
+                            {selectedPatient && (
+                              <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                                <button className="btn-secondary" style={{ padding: "0.35rem 0.5rem", fontSize: "0.75rem", border: "none" }} onClick={() => setSelectedPatient(null)}>
+                                  <Icon name="arrow-left" size={14} /> Back to List
+                                </button>
+
+                                <div className="card-container" style={{ padding: "0.75rem" }}>
+                                  <h3 style={{ fontSize: "0.9rem", margin: "0 0 0.5rem 0", color: "var(--text-dark)" }}>{selectedPatient.name} ({selectedPatient.id})</h3>
+                                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                                    <div>Bed Assignment: <strong>{selectedPatient.bed}</strong></div>
+                                    <div>Diagnosis: {selectedPatient.diagnosis}</div>
+                                  </div>
+                                </div>
+
+                                {/* Sparkline telemetry cards */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+                                  <div className="sensor-details-card" style={{ padding: "0.5rem" }}>
+                                    <span style={{ fontSize: "0.65rem", color: "var(--text-muted)" }}>Urine Flow</span>
+                                    <strong style={{ fontSize: "1rem" }}>{selectedPatient.flow} mL/min</strong>
+                                  </div>
+                                  <div className="sensor-details-card" style={{ padding: "0.5rem" }}>
+                                    <span style={{ fontSize: "0.65rem", color: "var(--text-muted)" }}>Pressure</span>
+                                    <strong style={{ fontSize: "1rem" }}>{selectedPatient.press} mmHg</strong>
+                                  </div>
+                                  <div className="sensor-details-card" style={{ padding: "0.5rem" }}>
+                                    <span style={{ fontSize: "0.65rem", color: "var(--text-muted)" }}>Temperature</span>
+                                    <strong style={{ fontSize: "1rem" }}>{selectedPatient.temp} °C</strong>
+                                  </div>
+                                  <div className="sensor-details-card" style={{ padding: "0.5rem" }}>
+                                    <span style={{ fontSize: "0.65rem", color: "var(--text-muted)" }}>Urine Bag Level</span>
+                                    <strong style={{ fontSize: "1rem" }}>{selectedPatient.bag} mL</strong>
+                                  </div>
+                                </div>
+
+                                {/* Clinical options buttons */}
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                  <button className="btn-primary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "36px" }} onClick={() => alert("Notes saved to Electronic Health Record (EHR)")}>Add Clinical Handover Notes</button>
+                                  <button className="btn-secondary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "36px" }} onClick={() => alert("Treatment prescription logged")}>Prescribe Drainage Medication</button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* TAB: Alerts */}
+                            {doctorTab === "Alerts" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }} className="fade-in">
+                                <h3 style={{ fontSize: "0.85rem", margin: "0.25rem 0", color: "var(--text-dark)" }}>Active Ward Alerts</h3>
+                                {alerts.map(a => (
+                                  <div key={a.id} className="card-container" style={{ padding: "0.75rem", borderLeft: "4px solid var(--danger)" }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                                      <span>Bed: {a.patient}</span>
+                                      <span>{a.time}</span>
+                                    </div>
+                                    <div style={{ fontWeight: 700, fontSize: "0.8rem", margin: "0.25rem 0", color: "var(--danger)" }}>{a.description}</div>
+                                    <button className="action-link" style={{ fontSize: "0.65rem", padding: "0.15rem 0.35rem", width: "100%", textAlign: "center" }} onClick={() => dismissAlert(a.id)}>Acknowledge Alarm</button>
+                                  </div>
+                                ))}
+                                {alerts.length === 0 && (
+                                  <div style={{ textAlign: "center", padding: "2rem 0", color: "var(--text-light)" }}>
+                                    <Icon name="check-circle" size={24} className="text-emerald-500" style={{ marginBottom: "0.5rem" }} />
+                                    <p style={{ fontSize: "0.75rem" }}>All ward catheter parameters are nominal.</p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* TAB: Reports */}
+                            {doctorTab === "Reports" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }} className="fade-in">
+                                <h3 style={{ fontSize: "0.85rem", margin: "0.25rem 0", color: "var(--text-dark)" }}>Generate PDFs</h3>
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                  <button className="btn-secondary" style={{ justifyContent: "space-between", fontSize: "0.8rem", padding: "0.6rem" }} onClick={() => triggerToast("Generating Patient Summary PDF...")}>
+                                    <span>Patient Clinical Summary</span>
+                                    <Icon name="download" size={14} />
+                                  </button>
+                                  <button className="btn-secondary" style={{ justifyContent: "space-between", fontSize: "0.8rem", padding: "0.6rem" }} onClick={() => triggerToast("Generating IoT Telemetry Report...")}>
+                                    <span>Device Monitoring Report</span>
+                                    <Icon name="download" size={14} />
+                                  </button>
+                                  <button className="btn-secondary" style={{ justifyContent: "space-between", fontSize: "0.8rem", padding: "0.6rem" }} onClick={() => triggerToast("Generating Ward Alert History PDF...")}>
+                                    <span>Critical Alerts Registry</span>
+                                    <Icon name="download" size={14} />
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* TAB: Profile */}
+                            {doctorTab === "Profile" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1rem", alignItems: "center", padding: "1rem 0" }} className="fade-in">
+                                <div style={{ width: "64px", height: "64px", borderRadius: "50%", backgroundColor: "var(--primary-light)", color: "var(--primary)", display: "flex", alignItems: "center", justify: "center", fontSize: "1.5rem", fontWeight: "700" }}>
+                                  AV
+                                </div>
+                                <div style={{ textAlign: "center" }}>
+                                  <strong style={{ fontSize: "1rem", color: "var(--text-dark)" }}>Dr. Andrew Vance</strong>
+                                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Chief Medical Officer, ICU Lead</div>
+                                </div>
+                                <button className="btn-primary" style={{ width: "100%", justifyContent: "center", height: "36px", marginTop: "2rem" }} onClick={() => setIsLoggedIn(false)}>Logout Device</button>
+                              </div>
+                            )}
+
+                          </div>
+
+                          {/* Doctor Navigation Bar */}
+                          <div className="phone-nav-bar">
+                            <a className={`phone-nav-item ${doctorTab === "Home" ? "active" : ""}`} onClick={() => { setDoctorTab("Home"); setSelectedPatient(null); }}>
+                              <Icon name="layout-dashboard" size={16} />
+                              <span>Home</span>
+                            </a>
+                            <a className={`phone-nav-item ${doctorTab === "Patients" ? "active" : ""}`} onClick={() => { setDoctorTab("Patients"); setSelectedPatient(null); }}>
+                              <Icon name="users" size={16} />
+                              <span>Patients</span>
+                            </a>
+                            <a className={`phone-nav-item ${doctorTab === "Alerts" ? "active" : ""}`} onClick={() => { setDoctorTab("Alerts"); setSelectedPatient(null); }}>
+                              <Icon name="bell" size={16} />
+                              <span>Alerts</span>
+                            </a>
+                            <a className={`phone-nav-item ${doctorTab === "Reports" ? "active" : ""}`} onClick={() => { setDoctorTab("Reports"); setSelectedPatient(null); }}>
+                              <Icon name="file-text" size={16} />
+                              <span>Reports</span>
+                            </a>
+                            <a className={`phone-nav-item ${doctorTab === "Profile" ? "active" : ""}`} onClick={() => { setDoctorTab("Profile"); setSelectedPatient(null); }}>
+                              <Icon name="user" size={16} />
+                              <span>Profile</span>
+                            </a>
+                          </div>
+
+                        </div>
+                      )}
+
+                      {/* 2. NURSE APP VIEWS */}
+                      {activeApp === "Nurse" && (
+                        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                          
+                          {/* Nurse Header */}
+                          <div style={{ background: "white", padding: "1rem", borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <div>
+                              <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Attending Nurse</span>
+                              <div style={{ fontWeight: 700, color: "var(--text-dark)", fontSize: "0.95rem" }}>Nurse Nancy Miller</div>
+                            </div>
+                            <button className="btn-secondary" style={{ padding: "0.3rem 0.5rem", fontSize: "0.7rem", display: "flex", gap: "0.25rem", border: "1px dashed var(--primary)" }} onClick={simulateQRScan}>
+                              <Icon name="qr-code" size={12} />
+                              <span>Scan QR</span>
+                            </button>
+                          </div>
+
+                          {/* Nurse Screen Routing */}
+                          <div style={{ padding: "1rem", flex: 1, overflowY: "auto" }}>
+                            
+                            {/* TAB: Home */}
+                            {nurseTab === "Home" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }} className="fade-in">
+                                
+                                {/* Nurse specific cards */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                                  <div className="summary-card clinical" style={{ padding: "0.75rem" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>My Ward Patients</span>
+                                    <span style={{ fontSize: "1.25rem", fontWeight: "700", display: "block" }}>4 Assigned</span>
+                                  </div>
+                                  <div className="summary-card alert" style={{ padding: "0.75rem" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Bag Full Alarms</span>
+                                    <span style={{ fontSize: "1.25rem", fontWeight: "700", display: "block", color: "var(--danger)" }}>1 Pending</span>
+                                  </div>
+                                </div>
+
+                                {/* Nurse Checklist tasks */}
+                                <div className="card-container" style={{ padding: "0.75rem" }}>
+                                  <h3 style={{ fontSize: "0.85rem", margin: "0 0 0.5rem 0", color: "var(--text-dark)" }}><Icon name="check-square" /> Rounds Checklist</h3>
+                                  <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.75rem" }}>
+                                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                                      <input type="checkbox" defaultChecked /> Check ICU-04 drainage valve
+                                    </label>
+                                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                                      <input type="checkbox" /> Empty bag B-12 (Almost full, 650mL)
+                                    </label>
+                                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                                      <input type="checkbox" /> Inspect catheter line Robert Chen
+                                    </label>
+                                  </div>
+                                </div>
+
+                                {/* Patients list for Nurse */}
+                                <h3 style={{ fontSize: "0.85rem", margin: "0.5rem 0 0.25rem 0", color: "var(--text-dark)" }}>Select Patient Bed</h3>
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                  {patients.map(p => (
+                                    <div 
+                                      key={p.id} 
+                                      className="widget-item" 
+                                      style={{ padding: "0.75rem", background: "white", borderRadius: "10px", cursor: "pointer" }}
+                                      onClick={() => setSelectedPatient(p)}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+                                        <div>
+                                          <strong style={{ fontSize: "0.85rem", color: "var(--text-dark)" }}>{p.name}</strong>
+                                          <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Bed: {p.bed} | Bag: {p.bag} mL</div>
+                                        </div>
+                                        <span className={`status-pill ${p.bag > 600 ? "critical" : "stable"}`} style={{ fontSize: "0.65rem", padding: "0.15rem 0.35rem" }}>
+                                          {p.bag > 600 ? "Bag Full" : "Nominal"}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+
+                              </div>
+                            )}
+
+                            {/* TAB: Patients */}
+                            {nurseTab === "Patients" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }} className="fade-in">
+                                {patients.map(p => (
+                                  <div 
+                                    key={p.id} 
+                                    className="widget-item" 
+                                    style={{ padding: "0.75rem", background: "white", borderRadius: "10px", cursor: "pointer" }}
+                                    onClick={() => setSelectedPatient(p)}
+                                  >
+                                    <div style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+                                      <div>
+                                        <strong style={{ fontSize: "0.85rem", color: "var(--text-dark)" }}>{p.name}</strong>
+                                        <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>ID: {p.id} | Device: {p.device}</div>
+                                      </div>
+                                      <Icon name="chevron-right" size={16} />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Nurse selected patient subview */}
+                            {selectedPatient && (
+                              <div className="fade-in" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                                <button className="btn-secondary" style={{ padding: "0.35rem 0.5rem", fontSize: "0.75rem", border: "none" }} onClick={() => { setSelectedPatient(null); setShowMaintenanceForm(false); }}>
+                                  <Icon name="arrow-left" size={14} /> Back to Rounds
+                                </button>
+
+                                <div className="card-container" style={{ padding: "0.75rem" }}>
+                                  <h3 style={{ fontSize: "0.9rem", margin: "0 0 0.5rem 0", color: "var(--text-dark)" }}>{selectedPatient.name}</h3>
+                                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                                    <div>Bed: <strong>{selectedPatient.bed}</strong></div>
+                                    <div>Device: <strong>{selectedPatient.device}</strong></div>
+                                    <div style={{ color: selectedPatient.bag > 600 ? "var(--danger)" : "var(--accent)", fontWeight: 650, marginTop: "0.25rem" }}>
+                                      Current collection bag: {selectedPatient.bag} mL / 800 mL
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Nurse actions buttons */}
+                                {!showMaintenanceForm ? (
+                                  <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                    <button className="btn-primary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "38px" }} onClick={emptyUrineBag}>
+                                      <Icon name="droplet" size={14} /> Empty Collection Bag
+                                    </button>
+                                    <button className="btn-secondary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "38px" }} onClick={() => triggerToast("Irrigation/cleaning of line verified.")}>
+                                      <Icon name="refresh-cw" size={14} /> Inspect & Irrigate Line
+                                    </button>
+                                    <button className="btn-secondary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "38px" }} onClick={() => setShowMaintenanceForm(true)}>
+                                      <Icon name="wrench" size={14} /> Request Biomed Maintenance
+                                    </button>
+                                    <button className="btn-secondary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "38px", color: "var(--danger)" }} onClick={() => alert("Emergency alert pushed directly to Dr. Vance's screen.")}>
+                                      <Icon name="phone-call" size={14} /> Emergency Call Doctor
+                                    </button>
+                                  </div>
+                                ) : (
+                                  /* Maintenance Form */
+                                  <div className="card-container" style={{ padding: "1rem" }} className="fade-in">
+                                    <h4 style={{ fontSize: "0.8rem", margin: "0 0 0.75rem 0", color: "var(--text-dark)" }}>Biomedical Work Order Request</h4>
+                                    
+                                    <div className="form-group">
+                                      <label className="form-label" style={{ fontSize: "0.7rem" }}>Issue / Service Required</label>
+                                      <select className="form-input" style={{ paddingLeft: "1rem", height: "36px", fontSize: "0.8rem" }}>
+                                        <option value="cleaning">Sensor Sterilization / Cleaning</option>
+                                        <option value="cal">Flow/Pressure Sensor Calibration</option>
+                                        <option value="bat">Recharge / Replace battery pack</option>
+                                        <option value="leak">Irrigation lock leakage / replacement</option>
+                                        <option value="bio">BioFlow module infection swap</option>
+                                      </select>
+                                    </div>
+
+                                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                                      <button className="btn-secondary" style={{ flex: 1, height: "32px", fontSize: "0.75rem" }} onClick={() => setShowMaintenanceForm(false)}>Cancel</button>
+                                      <button className="btn-primary" style={{ flex: 1, height: "32px", fontSize: "0.75rem" }} onClick={() => {
+                                        triggerToast("Biomedical work order submitted.");
+                                        setShowMaintenanceForm(false);
+                                      }}>Submit Ticket</button>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Nurse Handover Notes Log Form */}
+                                <div className="card-container" style={{ padding: "0.75rem" }}>
+                                  <h4 style={{ fontSize: "0.8rem", margin: "0 0 0.5rem 0", color: "var(--text-dark)" }}><Icon name="edit" /> Nursing Notes</h4>
+                                  <textarea 
+                                    className="form-input" 
+                                    style={{ width: "100%", minHeight: "60px", padding: "0.5rem", fontSize: "0.75rem" }}
+                                    placeholder="Enter clinical observaciones (procedures, medications given)..."
+                                    value={nurseNotes.observation}
+                                    onChange={(e) => setNurseNotes({ ...nurseNotes, observation: e.target.value })}
+                                  />
+                                  <button className="btn-primary" style={{ width: "100%", justifyContent: "center", height: "32px", fontSize: "0.725rem", marginTop: "0.5rem" }} onClick={() => {
+                                    triggerToast("Observation note logged to EHR.");
+                                    setNurseNotes({ observation: "" });
+                                  }}>Save Observation</button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* TAB: Tasks */}
+                            {nurseTab === "Tasks" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }} className="fade-in">
+                                <h3 style={{ fontSize: "0.85rem", margin: "0.25rem 0", color: "var(--text-dark)" }}>Pending Tasks Today</h3>
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                  <div className="card-container" style={{ padding: "0.75rem", display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                                    <Icon name="clock" className="text-amber-500" />
+                                    <div style={{ fontSize: "0.75rem" }}>
+                                      <div>Irrigation flush required: <strong>Bed ICU-04</strong></div>
+                                      <div style={{ color: "var(--text-muted)" }}>Due: Within 2 Hours</div>
+                                    </div>
+                                  </div>
+                                  <div className="card-container" style={{ padding: "0.75rem", display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                                    <Icon name="alert-triangle" className="text-red-500" />
+                                    <div style={{ fontSize: "0.75rem" }}>
+                                      <div>Discharge process: <strong>Sarah Connor</strong></div>
+                                      <div style={{ color: "var(--text-muted)" }}>Due: Check drainage volume</div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* TAB: Alerts */}
+                            {nurseTab === "Alerts" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }} className="fade-in">
+                                {alerts.map(a => (
+                                  <div key={a.id} className="card-container" style={{ padding: "0.75rem", borderLeft: "4px solid var(--danger)" }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                                      <span>Bed: {a.patient}</span>
+                                      <span>{a.time}</span>
+                                    </div>
+                                    <div style={{ fontWeight: 700, fontSize: "0.8rem", margin: "0.25rem 0", color: "var(--danger)" }}>{a.description}</div>
+                                    <button className="action-link" style={{ fontSize: "0.65rem", padding: "0.15rem 0.35rem", width: "100%", textAlign: "center" }} onClick={() => dismissAlert(a.id)}>Acknowledge</button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* TAB: Profile */}
+                            {nurseTab === "Profile" && !selectedPatient && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1rem", alignItems: "center", padding: "1rem 0" }} className="fade-in">
+                                <div style={{ width: "64px", height: "64px", borderRadius: "50%", backgroundColor: "var(--primary-light)", color: "var(--primary)", display: "flex", alignItems: "center", justify: "center", fontSize: "1.5rem", fontWeight: "700" }}>
+                                  NM
+                                </div>
+                                <div style={{ textAlign: "center" }}>
+                                  <strong style={{ fontSize: "1rem", color: "var(--text-dark)" }}>Nurse Nancy Miller</strong>
+                                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Geriatrics Ward Supervisor</div>
+                                </div>
+                                <button className="btn-primary" style={{ width: "100%", justifyContent: "center", height: "36px", marginTop: "2rem" }} onClick={() => setIsLoggedIn(false)}>Logout Device</button>
+                              </div>
+                            )}
+
+                          </div>
+
+                          {/* Nurse Navigation Bar */}
+                          <div className="phone-nav-bar">
+                            <a className={`phone-nav-item ${nurseTab === "Home" ? "active" : ""}`} onClick={() => { setNurseTab("Home"); setSelectedPatient(null); }}>
+                              <Icon name="layout-dashboard" size={16} />
+                              <span>Home</span>
+                            </a>
+                            <a className={`phone-nav-item ${nurseTab === "Patients" ? "active" : ""}`} onClick={() => { setNurseTab("Patients"); setSelectedPatient(null); }}>
+                              <Icon name="users" size={16} />
+                              <span>Patients</span>
+                            </a>
+                            <a className={`phone-nav-item ${nurseTab === "Tasks" ? "active" : ""}`} onClick={() => { setNurseTab("Tasks"); setSelectedPatient(null); }}>
+                              <Icon name="check-square" size={16} />
+                              <span>Tasks</span>
+                            </a>
+                            <a className={`phone-nav-item ${nurseTab === "Alerts" ? "active" : ""}`} onClick={() => { setNurseTab("Alerts"); setSelectedPatient(null); }}>
+                              <Icon name="bell" size={16} />
+                              <span>Alerts</span>
+                            </a>
+                            <a className={`phone-nav-item ${nurseTab === "Profile" ? "active" : ""}`} onClick={() => { setNurseTab("Profile"); setSelectedPatient(null); }}>
+                              <Icon name="user" size={16} />
+                              <span>Profile</span>
+                            </a>
+                          </div>
+
+                        </div>
+                      )}
+
+                      {/* 3. FAMILY / CAREGIVER APP VIEWS */}
+                      {activeApp === "Family" && (
+                        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                          
+                          {/* Caregiver Header */}
+                          <div style={{ background: "white", padding: "1rem", borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <div>
+                              <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Monitoring Family Member</span>
+                              <div style={{ fontWeight: 700, color: "var(--text-dark)", fontSize: "0.95rem" }}>James Miller</div>
+                            </div>
+                            <span className="status-pill stable" style={{ fontSize: "0.7rem", padding: "0.2rem 0.5rem" }}>Stable</span>
+                          </div>
+
+                          {/* Caregiver Screen Routing */}
+                          <div style={{ padding: "1rem", flex: 1, overflowY: "auto" }}>
+                            
+                            {/* TAB: Home */}
+                            {familyTab === "Home" && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }} className="fade-in">
+                                
+                                {/* Photo & Condition info */}
+                                <div className="card-container" style={{ padding: "1rem", textAlign: "center" }}>
+                                  <div style={{ width: "64px", height: "64px", borderRadius: "50%", backgroundColor: "var(--primary-light)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.5rem", fontWeight: "700", margin: "0 auto 0.75rem auto" }}>
+                                    JM
+                                  </div>
+                                  <strong style={{ fontSize: "0.95rem", color: "var(--text-dark)" }}>James Miller (Age 64)</strong>
+                                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>
+                                    Bed Assignment: Ward A-04<br/>
+                                    Attending Doctor: Dr. Andrew Vance
+                                  </div>
+                                </div>
+
+                                {/* Patient simple summary */}
+                                <div className="card-container" style={{ padding: "0.85rem", borderLeft: "4px solid var(--accent)" }}>
+                                  <h4 style={{ fontSize: "0.8rem", margin: "0 0 0.25rem 0", color: "var(--text-dark)" }}><Icon name="info" /> Today's Recovery Summary</h4>
+                                  <p style={{ fontSize: "0.75rem", color: "var(--text-main)", margin: 0, lineHeight: 1.4 }}>
+                                    James is sleeping comfortably after rounds. His catheter drainage levels are steady and verified by the nursing staff. His temperature remains completely normal.
+                                  </p>
+                                </div>
+
+                                {/* Simplified vital status cards (No technical raw logs) */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                                  
+                                  <div className="sensor-details-card" style={{ padding: "0.75rem", textAlign: "center" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Urine flow</span>
+                                    <strong style={{ fontSize: "1.05rem", color: "var(--accent)", display: "block", marginTop: "0.25rem" }}>Normal Output</strong>
+                                  </div>
+
+                                  <div className="sensor-details-card" style={{ padding: "0.75rem", textAlign: "center" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Drainage bag</span>
+                                    <strong style={{ fontSize: "1.05rem", color: "var(--text-dark)", display: "block", marginTop: "0.25rem" }}>52% filled</strong>
+                                  </div>
+
+                                  <div className="sensor-details-card" style={{ padding: "0.75rem", textAlign: "center" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Overall Status</span>
+                                    <strong style={{ fontSize: "1.05rem", color: "var(--accent)", display: "block", marginTop: "0.25rem" }}>Patient Stable</strong>
+                                  </div>
+
+                                  <div className="sensor-details-card" style={{ padding: "0.75rem", textAlign: "center" }}>
+                                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Monitor battery</span>
+                                    <strong style={{ fontSize: "1.05rem", color: "var(--text-dark)", display: "block", marginTop: "0.25rem" }}>84% Ok</strong>
+                                  </div>
+
+                                </div>
+
+                                {/* Call hotline buttons */}
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.5rem" }}>
+                                  <button className="btn-secondary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "36px" }} onClick={() => triggerToast("Connecting call to Nurse Nancy...")}>
+                                    <Icon name="phone" size={14} style={{ color: "var(--primary)" }} />
+                                    <span>Call On-Duty Nurse</span>
+                                  </button>
+                                  <button className="btn-secondary" style={{ width: "100%", justifyContent: "center", fontSize: "0.75rem", height: "36px" }} onClick={() => triggerToast("Connecting call to Dr. Vance's office...")}>
+                                    <Icon name="phone" size={14} style={{ color: "var(--primary)" }} />
+                                    <span>Call Attending Doctor</span>
+                                  </button>
+                                </div>
+
+                              </div>
+                            )}
+
+                            {/* TAB: Status notifications */}
+                            {familyTab === "Status" && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }} className="fade-in">
+                                <h3 style={{ fontSize: "0.85rem", margin: "0.25rem 0", color: "var(--text-dark)" }}>Family Notification Log</h3>
+                                
+                                <div className="card-container" style={{ padding: "0.75rem", borderLeft: "4px solid var(--accent)" }}>
+                                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.65rem", color: "var(--text-muted)" }}>
+                                    <span>Nurse Update</span>
+                                    <span>08:00 AM</span>
+                                  </div>
+                                  <div style={{ fontSize: "0.75rem", fontWeight: 650, marginTop: "0.25rem" }}>Catheter collection bag changed and line disinfected.</div>
+                                </div>
+
+                                <div className="card-container" style={{ padding: "0.75rem", borderLeft: "4px solid var(--primary)" }}>
+                                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.65rem", color: "var(--text-muted)" }}>
+                                    <span>System Diagnostic</span>
+                                    <span>Yesterday</span>
+                                  </div>
+                                  <div style={{ fontSize: "0.75rem", fontWeight: 650, marginTop: "0.25rem" }}>Smart Monitor recalibrated. Vitals checked and verified.</div>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* TAB: Reports */}
+                            {familyTab === "Reports" && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }} className="fade-in">
+                                <h3 style={{ fontSize: "0.85rem", margin: "0.25rem 0", color: "var(--text-dark)" }}>Download Clinical Summaries</h3>
+                                <button className="btn-secondary" style={{ justifyContent: "space-between", fontSize: "0.8rem", padding: "0.6rem" }} onClick={() => triggerToast("Downloading Patient Discharge Report...")}>
+                                  <span>Download Recovery Report</span>
+                                  <Icon name="download" size={14} />
+                                </button>
+                                <button className="btn-secondary" style={{ justifyContent: "space-between", fontSize: "0.8rem", padding: "0.6rem" }} onClick={() => triggerToast("Sharing link with registered family...")}>
+                                  <span>Share Registry With Family</span>
+                                  <Icon name="share-2" size={14} />
+                                </button>
+                              </div>
+                            )}
+
+                            {/* TAB: Profile settings */}
+                            {familyTab === "Profile" && (
+                              <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }} className="fade-in">
+                                <div className="card-container" style={{ padding: "0.75rem" }}>
+                                  <h4 style={{ fontSize: "0.8rem", margin: "0 0 0.5rem 0", color: "var(--text-dark)" }}>Emergency Contact Settings</h4>
+                                  <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                                    <div>Primary Contact: Karen Miller (Wife)</div>
+                                    <div>Alert Notifications: Enabled (SMS & Push)</div>
+                                  </div>
+                                </div>
+
+                                <button className="btn-primary" style={{ width: "100%", justifyContent: "center", height: "36px" }} onClick={() => setIsLoggedIn(false)}>Logout App</button>
+                              </div>
+                            )}
+
+                          </div>
+
+                          {/* Family Navigation Bar */}
+                          <div className="phone-nav-bar">
+                            <a className={`phone-nav-item ${familyTab === "Home" ? "active" : ""}`} onClick={() => setFamilyTab("Home")}>
+                              <Icon name="home" size={16} />
+                              <span>Home</span>
+                            </a>
+                            <a className={`phone-nav-item ${familyTab === "Status" ? "active" : ""}`} onClick={() => setFamilyTab("Status")}>
+                              <Icon name="bell" size={16} />
+                              <span>Alerts</span>
+                            </a>
+                            <a className={`phone-nav-item ${familyTab === "Reports" ? "active" : ""}`} onClick={() => setFamilyTab("Reports")}>
+                              <Icon name="file-text" size={16} />
+                              <span>Reports</span>
+                            </a>
+                            <a className={`phone-nav-item ${familyTab === "Profile" ? "active" : ""}`} onClick={() => setFamilyTab("Profile")}>
+                              <Icon name="settings" size={16} />
+                              <span>Settings</span>
+                            </a>
+                          </div>
+
+                        </div>
+                      )}
+
+                    </React.Fragment>
+                  )}
+
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
